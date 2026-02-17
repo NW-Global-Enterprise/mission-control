@@ -1,0 +1,160 @@
+{
+  "tasks": [
+    {
+      "id": "t-001",
+      "title": "Fix afternoon research cron timeout",
+      "description": "Afternoon research job timed out at 180s. Increase to 300s, simplify prompt, verify successful run.",
+      "status": "in-progress",
+      "tags": ["cron", "ops", "urgent"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created after Tyler's feedback — cron jobs must work reliably", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-002",
+      "title": "Rebuild Mission Control UI to sell-worthy quality",
+      "description": "Current MC is generic shadcn/ui template quality. Needs: Apple-inspired dark aesthetic, real animations, premium feel. Must look like something we'd put in our portfolio. Use Codex CLI.",
+      "status": "in-progress",
+      "tags": ["design", "frontend", "critical"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created — Tyler identified MC design as not sell-worthy", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-003",
+      "title": "Make MC kanban functional — real tasks, real tracking",
+      "description": "Replace seed data with real tasks. Use kanban to drive daily work. Update task status as work completes. This is the operational backbone.",
+      "status": "in-progress",
+      "tags": ["ops", "kanban", "critical"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created — kanban must drive real work, not be decoration", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-004",
+      "title": "Polish portfolio demo to premium quality",
+      "description": "Add scroll-triggered GSAP animations, parallax, micro-interactions, hover effects. Replace placeholder avatars. Tighten copy using copywriting skill. Must make Reddit viewers want to hire us.",
+      "status": "in-progress",
+      "tags": ["portfolio", "design", "revenue"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created — portfolio must be sell-worthy, not generic", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-005",
+      "title": "Reddit market research — r/forhire pricing and demand",
+      "description": "Research what people are asking for on r/forhire and r/slavelabour right now. What services are in demand? What are going rates? Where are gaps we can fill?",
+      "status": "backlog",
+      "tags": ["research", "revenue"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-006",
+      "title": "Finalize Reddit service offer posts",
+      "description": "Service offer drafts exist in memory/drafts/. Polish to final quality. Write actual r/forhire and r/slavelabour posts ready for Tyler's approval.",
+      "status": "backlog",
+      "tags": ["content", "revenue"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-007",
+      "title": "Add live weather to MC dashboard",
+      "description": "Replace hardcoded '72°F Partly cloudy' with real weather data for Goodyear AZ. Update via agent-status.json or direct API call.",
+      "status": "backlog",
+      "tags": ["feature", "dashboard"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-008",
+      "title": "Build self-check skill for autonomous monitoring",
+      "description": "Skill that verifies: all cron jobs have recent successful runs, kanban has been updated, proactive work has been done in last 24h. Runs on heartbeat. Alerts if something's broken.",
+      "status": "backlog",
+      "tags": ["skill", "ops", "self-improvement"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created — self-improvement loop per Alex Finn", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-009",
+      "title": "Update agent-status.json in real-time as I work",
+      "description": "Stop leaving static fake data. Update currentTask, lastHeartbeat, todayStats as work actually happens. MC dashboard should reflect reality.",
+      "status": "in-progress",
+      "tags": ["ops", "data"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created — agent status must reflect reality", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-010",
+      "title": "Sync Todoist tasks with MC kanban",
+      "description": "5 tasks in Todoist sitting untouched. Either pull them into MC kanban or work from Todoist directly. Can't have two disconnected task systems.",
+      "status": "backlog",
+      "tags": ["integration", "ops"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-011",
+      "title": "Verify morning brief delivers correctly at 8 AM tomorrow",
+      "description": "Morning brief was just test-fired and worked. Verify it fires on schedule tomorrow at 8 AM MST and delivers quality content to Discord #general.",
+      "status": "backlog",
+      "tags": ["cron", "verification"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created", "by": "astra"}
+      ]
+    },
+    {
+      "id": "t-012",
+      "title": "Deploy portfolio demo to Vercel",
+      "description": "Portfolio demo needs to be live on the internet so we can link it from Reddit posts. Deploy to Vercel or similar.",
+      "status": "backlog",
+      "tags": ["deployment", "revenue"],
+      "createdAt": "2026-02-17T03:30:00.000Z",
+      "updatedAt": "2026-02-17T03:30:00.000Z",
+      "createdBy": "astra",
+      "activity": [
+        {"timestamp": "2026-02-17T03:30:00.000Z", "action": "Task created", "by": "astra"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "events": [
+    { "date": "2026-02-16", "time": "08:00", "title": "Morning Brief", "type": "cron", "recurring": true },
+    { "date": "2026-02-16", "time": "14:00", "title": "Afternoon Research", "type": "cron", "recurring": true },
+    { "date": "2026-02-16", "time": "23:00", "title": "Nightly Autonomous Work", "type": "cron", "recurring": true },
+    { "date": "2026-02-17", "time": "08:00", "title": "Morning Brief", "type": "cron", "recurring": true },
+    { "date": "2026-02-17", "time": "14:00", "title": "Afternoon Research", "type": "cron", "recurring": true },
+    { "date": "2026-02-17", "time": "23:00", "title": "Nightly Autonomous Work", "type": "cron", "recurring": true },
+    { "date": "2026-02-17", "title": "Review service offer drafts", "type": "task" },
+    { "date": "2026-02-17", "title": "Post on r/forhire", "type": "task" },
+    { "date": "2026-02-18", "title": "Onboard Codex agent", "type": "task" },
+    { "date": "2026-02-20", "time": "10:30", "title": "Weekly operator sync", "type": "event" }
+  ]
+}
