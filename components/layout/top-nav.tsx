@@ -19,6 +19,7 @@ export const TopNav = () => {
           <NavLink href="/projects" label="Projects" />
           <NavLink href="/calendar" label="Calendar" />
           <NavLink href="/content" label="Content" />
+          <NavLink href="/revenue" label="Revenue" />
           <NavLink href="/activity" label="Activity" />
         </nav>
       </div>
