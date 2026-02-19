@@ -3,7 +3,7 @@
 export const dynamic = "force-dynamic";
 import { useQuery } from "convex/react";
 import { useEffect, useState } from "react";
-import { Activity, CheckCircle2, Clock3, Layers3, ListTodo, Sparkles, Wrench } from "lucide-react";
+import { Activity, CheckCircle2, Clock3, Layers3, ListTodo, Sparkles, Target, Wrench } from "lucide-react";
 import { AnimatedSection } from "@/components/dashboard/animated-section";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -79,6 +79,28 @@ export default function DashboardPage() {
               </p>
             </div>
           </CardHeader>
+        </Card>
+      </AnimatedSection>
+
+      {/* Mission Statement Banner - The North Star */}
+      <AnimatedSection delay={0.04}>
+        <Card className="overflow-hidden border-indigo-500/30 bg-gradient-to-r from-indigo-950/40 via-slate-900/60 to-indigo-950/40 shadow-[0_20px_60px_-24px_rgba(99,102,241,0.4)]">
+          <CardContent className="p-5 md:p-6">
+            <div className="flex items-start gap-4">
+              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20">
+                <Target className="h-5 w-5 text-indigo-400" />
+              </div>
+              <div className="flex-1 space-y-1">
+                <p className="text-xs font-medium uppercase tracking-widest text-indigo-400/80">Mission Statement</p>
+                <p className="text-lg font-medium leading-relaxed text-foreground md:text-xl">
+                  Build NW Global Enterprise into an autonomous AI-powered business generating <span className="text-indigo-400">$40K+ annually</span> — one person, multiple agents, infinite leverage.
+                </p>
+                <p className="text-xs text-muted-foreground/70">
+                  Every task should move us closer to this mission. When idle: reverse-prompt with &ldquo;What is 1 task to get closer to our mission?&rdquo;
+                </p>
+              </div>
+            </div>
+          </CardContent>
         </Card>
       </AnimatedSection>
 
@@ -250,6 +272,50 @@ export default function DashboardPage() {
               <p className="text-xs text-muted-foreground">Agent: {agentStatus?.name ?? "Astra"}</p>
               <p className="text-sm font-medium">{agentStatus?.currentTask ?? "No active task"}</p>
               <p className="text-xs text-muted-foreground mt-1">Model: {agentStatus?.model ?? "—"}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* Token Economy - Cost Tracking */}
+      <AnimatedSection delay={0.18}>
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">💰</span> Token Economy
+            </CardTitle>
+            <CardDescription>
+              Model routing saves costs — Opus for strategy, GLM-5 for tasks, Codex for code (free)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <div className="grid gap-3 text-xs md:grid-cols-4">
+              <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Brain (Opus 4.6)</p>
+                <p className="mt-1 font-medium text-indigo-400">Tyler + Strategy</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">~$15/1M tokens</p>
+              </div>
+              <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Muscle (GLM-5)</p>
+                <p className="mt-1 font-medium text-emerald-400">Crons + Research</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">~$0.25/1M tokens</p>
+              </div>
+              <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Light (GLM-4.7)</p>
+                <p className="mt-1 font-medium text-amber-400">Basic Tasks</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">~$0.10/1M tokens</p>
+              </div>
+              <div className="rounded-lg border border-pink-500/20 bg-pink-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Code (Codex)</p>
+                <p className="mt-1 font-medium text-pink-400">All Coding</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">FREE via CLI</p>
+              </div>
+            </div>
+            <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Routing Rule:</span>
+                <span className="font-medium">Use the cheapest model that can do the job</span>
+              </div>
             </div>
           </CardContent>
         </Card>

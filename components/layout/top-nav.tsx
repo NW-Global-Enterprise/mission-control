@@ -16,6 +16,7 @@ export const TopNav = () => {
         <nav className="mt-3 flex gap-1 overflow-x-auto pb-1">
           <NavLink href="/" label="Dashboard" />
           <NavLink href="/kanban" label="Kanban" />
+          <NavLink href="/team" label="Team" />
           <NavLink href="/projects" label="Projects" />
           <NavLink href="/calendar" label="Calendar" />
           <NavLink href="/content" label="Content" />
