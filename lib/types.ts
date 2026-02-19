@@ -1,4 +1,6 @@
-export type TaskStatus = "not-started" | "in-progress" | "blocked" | "review" | "complete";
+export type TaskStatus = "not-started" | "in-progress" | "blocked" | "review" | "complete" | "killed";
+
+export type TaskOutcome = "value" | "busywork" | "pending" | "mixed";
 
 export type TaskActivity = {
   timestamp: string;
@@ -33,6 +35,8 @@ export type Task = {
   updatedAt: string;
   createdBy: "astra" | "tyler";
   activity: TaskActivity[];
+  outcome?: TaskOutcome;
+  valueGenerated?: string;
 };
 
 export type TaskPayload = {
@@ -153,6 +157,39 @@ export type DirectionState = {
   knownRisks: string[];
 };
 
+export type CRMContact = {
+  id: string;
+  name: string;
+  email?: string;
+  source: string;
+  status: "lead" | "qualified" | "client" | "inactive";
+  value?: number;
+  notes?: string;
+  createdAt: string;
+};
+
+export type CRMPipeline = {
+  stages: string[];
+  value: Record<string, number>;
+};
+
+export type CRMStats = {
+  totalContacts: number;
+  activeLeads: number;
+  activeClients: number;
+  totalRevenue: number;
+  lifetimeValue: number;
+};
+
+export type CRMData = {
+  contacts: CRMContact[];
+  leads: CRMContact[];
+  clients: CRMContact[];
+  pipeline: CRMPipeline;
+  stats: CRMStats;
+  notes?: Array<{ date: string; note: string }>;
+};
+
 export type MemoryFileEntry = {
   id: string;
   name: string;
@@ -212,4 +249,40 @@ export type TeamMember = {
 
 export type TeamPayload = {
   members: TeamMember[];
+};
+
+export type InquiryStatus = "new" | "contacted" | "quoted" | "accepted" | "rejected";
+
+export type InquirySource = "reddit" | "x" | "email" | "referral" | "direct";
+
+export type Inquiry = {
+  id: string;
+  clientName: string;
+  contact: string;
+  source: InquirySource;
+  projectType: string;
+  budget?: string;
+  description: string;
+  status: InquiryStatus;
+  quotedPrice?: number;
+  followUpDate?: string;
+  notes: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type InquiryStats = {
+  total: number;
+  new: number;
+  contacted: number;
+  quoted: number;
+  accepted: number;
+  rejected: number;
+  converted: number;
+};
+
+export type InquiryPayload = {
+  inquiries: Inquiry[];
+  stats: InquiryStats;
+  lastUpdated: string;
 };

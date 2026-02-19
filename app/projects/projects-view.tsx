@@ -15,7 +15,8 @@ const STATUS_COLORS: Record<TaskStatus, string> = {
   "in-progress": "bg-blue-500",
   blocked: "bg-red-500",
   review: "bg-amber-500",
-  complete: "bg-emerald-500"
+  complete: "bg-emerald-500",
+  killed: "bg-gray-500"
 };
 
 const projectSlug = (name: string): string =>
@@ -75,7 +76,7 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
 
   const getStatusCounts = (projectTasks: Task[]) => {
     const counts: Record<TaskStatus, number> = {
-      "not-started": 0, "in-progress": 0, blocked: 0, review: 0, complete: 0
+      "not-started": 0, "in-progress": 0, blocked: 0, review: 0, complete: 0, killed: 0
     };
     for (const t of projectTasks) {
       if (t.status in counts) counts[t.status]++;
@@ -229,8 +230,8 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
                 <div className="space-y-2">
                   {selected.matchedTasks
                     .sort((a, b) => {
-                      const order: Record<TaskStatus, number> = { "in-progress": 0, blocked: 1, review: 2, "not-started": 3, complete: 4 };
-                      return (order[a.status] ?? 5) - (order[b.status] ?? 5);
+                      const order: Record<TaskStatus, number> = { "in-progress": 0, blocked: 1, review: 2, "not-started": 3, complete: 4, killed: 5 };
+                      return (order[a.status] ?? 6) - (order[b.status] ?? 6);
                     })
                     .map((task) => (
                       <div key={task.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2">

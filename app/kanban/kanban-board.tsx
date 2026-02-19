@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDistanceToNow } from "date-fns";
-import { Activity, Loader2, RefreshCw, Users, X } from "lucide-react";
+import { Activity, Loader2, RefreshCw, Sparkles, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,6 +79,7 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
   const [noteDraft, setNoteDraft] = useState("");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
     const loadProjects = async () => {
@@ -259,6 +260,23 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
     }
   };
 
+  const onGenerateTask = async (): Promise<void> => {
+    setIsGenerating(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/generate-task", { method: "POST" });
+      if (!response.ok) throw new Error("Generation failed");
+      const result = (await response.json()) as { task: Task };
+      setTasks((currentTasks) => [result.task, ...currentTasks]);
+      setSelectedTaskId(result.task.id);
+      setDescriptionDraft(result.task.description);
+    } catch {
+      setError("Could not generate task. Try again.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const onDeleteTask = async (taskId: string): Promise<void> => {
     const originalTasks = tasks;
     setDeletingTaskId(taskId);
@@ -419,7 +437,13 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
               <h2 className="text-lg font-semibold">Kanban Board</h2>
               <p className="text-sm text-muted-foreground">Create a new task, then drag it to the right lane.</p>
             </div>
-            <Button onClick={() => setIsCreateOpen(true)}>Create Task</Button>
+            <div className="flex gap-2">
+              <Button onClick={() => void onGenerateTask()} disabled={isGenerating} variant="outline" className="gap-2 border-primary/40 text-primary hover:bg-primary/10">
+                {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                {isGenerating ? "Generating…" : "Generate Mission Task"}
+              </Button>
+              <Button onClick={() => setIsCreateOpen(true)}>Create Task</Button>
+            </div>
           </CardContent>
         </Card>
 

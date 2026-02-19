@@ -1,0 +1,28 @@
+{
+  "contacts": [],
+  "leads": [],
+  "clients": [],
+  "pipeline": {
+    "stages": ["Lead", "Qualified", "Proposal", "Negotiation", "Closed"],
+    "value": {
+      "Lead": 0,
+      "Qualified": 0,
+      "Proposal": 0,
+      "Negotiation": 0,
+      "Closed": 0
+    }
+  },
+  "stats": {
+    "totalContacts": 0,
+    "activeLeads": 0,
+    "activeClients": 0,
+    "totalRevenue": 0,
+    "lifetimeValue": 0
+  },
+  "notes": [
+    {
+      "date": "2026-02-19",
+      "note": "CRM initialized. Ready to track leads once outreach begins."
+    }
+  ]
+}

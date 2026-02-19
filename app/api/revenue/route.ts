@@ -1,40 +1,14 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
+import { readFileSync } from "fs";
+import { join } from "path";
 
-const revenuePath = path.join(process.cwd(), "data", "revenue.json");
+const REVENUE_FILE = join(process.cwd(), "data", "revenue.json");
 
-type RevenueMetric = {
-  label: string;
-  value: string;
-  change?: string;
-};
-
-type RevenuePayload = {
-  metrics: RevenueMetric[];
-  goal: {
-    target: number;
-    current: number;
-    deadline: string;
-  };
-};
-
-const readRevenue = async (): Promise<RevenuePayload | null> => {
+export async function GET() {
   try {
-    const file = await fs.readFile(revenuePath, "utf-8");
-    return JSON.parse(file) as RevenuePayload;
-  } catch {
-    return null;
+    const data = readFileSync(REVENUE_FILE, "utf-8");
+    return NextResponse.json(JSON.parse(data));
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
   }
-};
-
-export const GET = async (): Promise<NextResponse> => {
-  const data = await readRevenue();
-  if (!data) {
-    return NextResponse.json({
-      metrics: [],
-      goal: { target: 40000, current: 0, deadline: "2026-12-31" }
-    });
-  }
-  return NextResponse.json(data);
-};
+}

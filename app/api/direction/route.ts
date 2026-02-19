@@ -1,67 +1,24 @@
-import fs from "node:fs/promises";
+import { NextRequest, NextResponse } from "next/server";
+import fs from "node:fs";
 import path from "node:path";
-import { NextResponse } from "next/server";
+import { isDemoModeServer, sanitizeDirection } from "@/lib/privacy";
 
-const directionPath = path.join(process.cwd(), "data", "direction.json");
+const DIRECTION_PATH = path.join(process.cwd(), "data", "direction.json");
 
-type Priority = {
-  id: string;
-  text: string;
-  deadline?: string;
-};
-
-type Objective = {
-  id: string;
-  title: string;
-  target: string;
-  progress: number;
-};
-
-type Decision = {
-  id: string;
-  question: string;
-  context: string;
-};
-
-type Win = {
-  id: string;
-  text: string;
-  date: string;
-};
-
-type Risk = {
-  id: string;
-  text: string;
-  severity: "low" | "medium" | "high";
-};
-
-type DirectionPayload = {
-  priorities: Priority[];
-  revenueObjectives: Objective[];
-  pendingDecisions: Decision[];
-  recentWins: Win[];
-  knownRisks: Risk[];
-};
-
-const readDirection = async (): Promise<DirectionPayload | null> => {
+export async function GET(request: NextRequest) {
   try {
-    const file = await fs.readFile(directionPath, "utf-8");
-    return JSON.parse(file) as DirectionPayload;
+    const demoMode = isDemoModeServer(request);
+    
+    if (demoMode) {
+      return NextResponse.json(sanitizeDirection(null));
+    }
+    
+    if (!fs.existsSync(DIRECTION_PATH)) {
+      return NextResponse.json(null);
+    }
+    const data = JSON.parse(fs.readFileSync(DIRECTION_PATH, "utf-8"));
+    return NextResponse.json(data);
   } catch {
-    return null;
+    return NextResponse.json(null);
   }
-};
-
-export const GET = async (): Promise<NextResponse> => {
-  const data = await readDirection();
-  if (!data) {
-    return NextResponse.json({
-      priorities: [],
-      revenueObjectives: [],
-      pendingDecisions: [],
-      recentWins: [],
-      knownRisks: []
-    });
-  }
-  return NextResponse.json(data);
-};
+}
