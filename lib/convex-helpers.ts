@@ -1,7 +1,7 @@
 import type { Task, TaskStatus, Project, ActivityEvent, ActivityEventType, ContentItem, ContentPlatform, ContentStage, CalendarEvent, CalendarEventType } from "./types";
-import type { TaskDoc, ProjectDoc, ActivityEventDoc, ContentItemDoc, CalendarEventDoc } from "../convex/_generated/api";
+import type { Doc } from "../convex/_generated/dataModel";
 
-export function convexTaskToTask(t: TaskDoc): Task {
+export function convexTaskToTask(t: Doc<"tasks">): Task {
   return {
     id: t.taskId,
     title: t.title,
@@ -27,10 +27,12 @@ export function convexTaskToTask(t: TaskDoc): Task {
     updatedAt: t.updatedAt,
     createdBy: t.createdBy as "astra" | "tyler",
     activity: t.activity,
+    outcome: t.outcome as Task["outcome"],
+    valueGenerated: t.valueGenerated,
   };
 }
 
-export function convexProjectToProject(p: ProjectDoc): Project {
+export function convexProjectToProject(p: Doc<"projects">): Project {
   return {
     id: p.projectId,
     name: p.name,
@@ -47,7 +49,7 @@ export function convexProjectToProject(p: ProjectDoc): Project {
   };
 }
 
-export function convexActivityToEvent(e: ActivityEventDoc): ActivityEvent {
+export function convexActivityToEvent(e: Doc<"activity_events">): ActivityEvent {
   return {
     id: e.eventId,
     timestamp: e.timestamp,
@@ -59,7 +61,7 @@ export function convexActivityToEvent(e: ActivityEventDoc): ActivityEvent {
   };
 }
 
-export function convexContentToItem(c: ContentItemDoc): ContentItem {
+export function convexContentToItem(c: Doc<"content_items">): ContentItem {
   return {
     id: c.contentId,
     title: c.title,
@@ -71,7 +73,7 @@ export function convexContentToItem(c: ContentItemDoc): ContentItem {
   };
 }
 
-export function convexCalendarToEvent(e: CalendarEventDoc): CalendarEvent {
+export function convexCalendarToEvent(e: Doc<"calendar_events">): CalendarEvent {
   return {
     date: e.date,
     time: e.time ?? undefined,

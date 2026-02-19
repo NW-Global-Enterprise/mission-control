@@ -46,7 +46,8 @@ export const PATCH = async (
         { timestamp: new Date().toISOString(), action: `Status → ${body.status}`, by: body.by || "tyler" },
       ];
       await client.mutation(api.tasks.update, { taskId: id, status: body.status, activity });
-      return NextResponse.json({ ok: true });
+      const updated = await client.query(api.tasks.getById, { taskId: id });
+      return NextResponse.json({ task: updated ?? { ...existing, status: body.status, activity } });
     }
 
     if (typeof body.description === "string" || typeof body.note === "string") {
@@ -59,7 +60,8 @@ export const PATCH = async (
         ];
       }
       await client.mutation(api.tasks.update, updates as { taskId: string; [key: string]: unknown });
-      return NextResponse.json({ ok: true });
+      const updated = await client.query(api.tasks.getById, { taskId: id });
+      return NextResponse.json({ task: updated });
     }
 
     return NextResponse.json({ error: "invalid patch payload" }, { status: 400 });

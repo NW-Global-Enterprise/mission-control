@@ -1,0 +1,25 @@
+{
+  "testimonials": [],
+  "pendingRequests": [],
+  "schema": {
+    "testimonial": {
+      "id": "string",
+      "clientName": "string",
+      "companyName": "string (optional)",
+      "projectType": "landing-page | discord-bot | consulting",
+      "rating": "1-5",
+      "quote": "string",
+      "date": "ISO date",
+      "approved": "boolean",
+      "displayOnPortfolio": "boolean"
+    },
+    "request": {
+      "id": "string",
+      "clientEmail": "string",
+      "clientName": "string",
+      "projectId": "string",
+      "sentAt": "ISO date",
+      "status": "pending | completed | declined"
+    }
+  }
+}

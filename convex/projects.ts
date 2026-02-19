@@ -79,3 +79,10 @@ export const update = mutation({
     await ctx.db.patch(project._id, patch);
   },
 });
+
+export const deleteById = mutation({
+  args: { id: v.id("projects") },
+  handler: async (ctx, { id }) => {
+    await ctx.db.delete(id);
+  },
+});

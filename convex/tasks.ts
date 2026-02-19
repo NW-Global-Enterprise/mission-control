@@ -140,3 +140,10 @@ export const remove = mutation({
     await ctx.db.delete(task._id);
   },
 });
+
+export const deleteById = mutation({
+  args: { id: v.id("tasks") },
+  handler: async (ctx, { id }) => {
+    await ctx.db.delete(id);
+  },
+});

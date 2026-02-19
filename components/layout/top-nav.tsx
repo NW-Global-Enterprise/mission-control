@@ -22,11 +22,13 @@ export const TopNav = () => {
           <NavLink href="/kanban" label="Kanban" />
           <NavLink href="/team" label="Team" />
           <NavLink href="/crm" label="CRM" />
+          <NavLink href="/inquiries" label="Inquiries" />
           <NavLink href="/projects" label="Projects" />
           <NavLink href="/calendar" label="Calendar" />
           <NavLink href="/content" label="Content" />
           <NavLink href="/sessions" label="Sessions" />
           <NavLink href="/revenue" label="Revenue" />
+          <NavLink href="/knowledge" label="Knowledge" />
           <NavLink href="/activity" label="Activity" />
         </nav>
       </div>

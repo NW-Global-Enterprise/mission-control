@@ -36,11 +36,14 @@ export default defineSchema({
         by: v.string(),
       })
     ),
+    outcome: v.optional(v.string()), // value, busywork, pending, mixed
+    valueGenerated: v.optional(v.string()), // description of value created
   })
     .index("by_status", ["status"])
     .index("by_project", ["project"])
     .index("by_owner", ["owner"])
-    .index("by_taskId", ["taskId"]),
+    .index("by_taskId", ["taskId"])
+    .index("by_outcome", ["outcome"]),
 
   projects: defineTable({
     projectId: v.string(),

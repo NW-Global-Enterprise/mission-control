@@ -42,3 +42,10 @@ export const remove = mutation({
     if (event) await ctx.db.delete(event._id);
   },
 });
+
+export const deleteById = mutation({
+  args: { id: v.id("calendar_events") },
+  handler: async (ctx, { id }) => {
+    await ctx.db.delete(id);
+  },
+});

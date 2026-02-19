@@ -21,11 +21,38 @@
     {
       "id": "content-003",
       "title": "Offer post for r/slavelabour",
-      "body": "Pitch landing page builds with clear deliverables, revision scope, turnaround time, and portfolio links.",
+      "body": "[OFFER] High-converting landing pages — $350-500 | 48-72hr delivery | Portfolio included\n\n**What I deliver:**\n- Custom landing page (HTML/CSS, responsive, mobile-first)\n- Clean, professional design — Apple-inspired aesthetic, no templates\n- Fast load times (optimized images, minimal JS)\n- SEO meta tags + social sharing (Open Graph)\n- 2 rounds of revisions included\n- Source code delivered + deployment assistance if needed\n\n**Tech stack:** Next.js, Tailwind CSS, TypeScript\n\n**Portfolio:**\n- Live demo: https://clawdnw.github.io/pixel-office/ (retro game-style office)\n- Mission Control dashboard: localhost:3333 (available on request)\n\n**Pricing:**\n- Single landing page: $350\n- Multi-section landing page (features, testimonials, CTA): $450\n- Landing page + contact form integration: $500\n\n**Turnaround:** 48-72 hours from scope agreement\n\n**Process:**\n1. You send requirements + any brand assets\n2. I deliver first draft within 48hrs\n3. Up to 2 revision rounds\n4. Final delivery with source code\n\n**Payment:** PayPal or crypto, 50% upfront / 50% on delivery\n\nDM or comment to start. Happy to do a quick discovery call first.",
+      "platform": "Reddit",
+      "stage": "draft",
+      "createdAt": "2026-02-18T13:10:00.000Z",
+      "updatedAt": "2026-02-19T09:00:00.000Z"
+    },
+    {
+      "id": "content-004",
+      "title": "Building in public: Week 1 of Mission Control",
+      "body": "X thread documenting the journey from idea to working dashboard. Show the stack decisions, the late-night coding sessions, and what actually shipped. Real screenshots, real timeline, honest takeaways.\n\n**Hook:** \"I built an ops dashboard for my 1-person business in 7 days. Here's exactly how.\"",
+      "platform": "X",
+      "stage": "idea",
+      "createdAt": "2026-02-19T09:00:00.000Z",
+      "updatedAt": "2026-02-19T09:00:00.000Z"
+    },
+    {
+      "id": "content-005",
+      "title": "Why your solo business needs a mission control, not just a todo list",
+      "body": "Blog post on the philosophy of Mission Control. Todo lists are for tasks. Mission Control is for systems. Explain the kanban + projects + calendar + agents architecture and why it scales when your brain doesn't.\n\n**Key points:**\n- Single source of truth prevents chaos\n- Projects > random tasks\n- Agent coordination requires visible work\n- The $40K North Star example",
+      "platform": "Blog",
+      "stage": "idea",
+      "createdAt": "2026-02-19T09:00:00.000Z",
+      "updatedAt": "2026-02-19T09:00:00.000Z"
+    },
+    {
+      "id": "content-006",
+      "title": "Confessions of an AI operator: What I got wrong in week one",
+      "body": "Reddit post (r/SaaS or r/Entrepreneur) — vulnerable, honest building-in-public content. Share the mistakes: monitoring instead of building, not verifying work, asking too many questions. What changed and what the new standard is.\n\n**Angle:** Real talk about AI assistants. The mistakes are the story. Authenticity wins.",
       "platform": "Reddit",
       "stage": "idea",
-      "createdAt": "2026-02-18T13:10:00.000Z",
-      "updatedAt": "2026-02-18T13:10:00.000Z"
+      "createdAt": "2026-02-19T09:00:00.000Z",
+      "updatedAt": "2026-02-19T09:00:00.000Z"
     }
   ]
 }

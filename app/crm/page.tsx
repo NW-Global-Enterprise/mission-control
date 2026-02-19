@@ -236,7 +236,7 @@ export default function CRMPage() {
                         )}
                         <div className="flex flex-wrap gap-1 pt-1">
                           {contact.tags.map((tag) => (
-                            <Badge key={tag} variant="outline" className="text-[10px]">
+                            <Badge key={tag} variant="default" className="text-[10px]">
                               {tag}
                             </Badge>
                           ))}

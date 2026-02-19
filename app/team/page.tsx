@@ -202,7 +202,7 @@ export default function TeamPage() {
                   <Badge variant={typeBadges[agent.type].variant}>
                     {typeBadges[agent.type].label}
                   </Badge>
-                  <Badge variant={agent.status === "active" ? "success" : "secondary"} className="text-[10px]">
+                  <Badge variant={agent.status === "active" ? "success" : "default"} className="text-[10px]">
                     {agent.status}
                   </Badge>
                 </div>
@@ -216,12 +216,12 @@ export default function TeamPage() {
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {agent.capabilities.slice(0, 4).map((cap) => (
-                  <Badge key={cap} variant="outline" className="text-[10px]">
+                  <Badge key={cap} variant="default" className="text-[10px]">
                     {cap}
                   </Badge>
                 ))}
                 {agent.capabilities.length > 4 && (
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="default" className="text-[10px]">
                     +{agent.capabilities.length - 4} more
                   </Badge>
                 )}

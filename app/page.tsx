@@ -11,23 +11,62 @@ import { TASK_COLUMNS } from "@/lib/constants";
 import { api } from "@/convex/_generated/api";
 import { convexTaskToTask } from "@/lib/convex-helpers";
 import { formatDateTime, statusLabel } from "@/lib/utils";
-import type { AgentStatus, DirectionState } from "@/lib/types";
+import VitalsPanel from "@/components/VitalsPanel";
+import CostPanel from "@/components/CostPanel";
+import ValuePanel from "@/components/ValuePanel";
+import TimeTrackingPanel from "@/components/TimeTrackingPanel";
+import type { AgentStatus, DirectionState, CRMData } from "@/lib/types";
+
+interface UnifiedState {
+  agentStatus?: AgentStatus;
+  direction?: DirectionState;
+  crm?: CRMData;
+  value?: {totalTasks: number, withOutcomes: number, valueGenerated: number, busywork: number};
+}
+
+interface TaskMetrics {
+  avgTimeToStart: number;
+  avgTimeToReview: number;
+  avgTimeToComplete: number;
+  totalCompleted: number;
+  velocity: {
+    tasksCompletedToday: number;
+    avgHoursPerTask: number;
+  } | null;
+  samples: {
+    startToProgress: number;
+    progressToReview: number;
+    reviewToComplete: number;
+  };
+}
 
 export default function DashboardPage() {
   const rawTasks = useQuery(api.tasks.list);
-  const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
-  const [direction, setDirection] = useState<DirectionState | null>(null);
-  const [lastActive, setLastActive] = useState<string | null>(null);
+  const [unifiedState, setUnifiedState] = useState<UnifiedState | null>(null);
+  const [taskMetrics, setTaskMetrics] = useState<TaskMetrics | null>(null);
 
   useEffect(() => {
-    fetch("/api/agent-status").then((r) => r.ok ? r.json() : null).then(setAgentStatus).catch(() => {});
-    fetch("/api/direction").then((r) => r.ok ? r.json() : null).then(setDirection).catch(() => {});
-    // Check localStorage for last active time
-    const stored = localStorage.getItem("lastActive");
-    if (stored) setLastActive(stored);
-    // Update last active time
+    // Single unified API call instead of 4+ separate requests
+    fetch("/api/state")
+      .then((r) => r.ok ? r.json() : null)
+      .then(setUnifiedState)
+      .catch(() => {});
+    
+    // Fetch task velocity metrics
+    fetch("/api/task-metrics")
+      .then((r) => r.ok ? r.json() : null)
+      .then(setTaskMetrics)
+      .catch(() => {});
+    
+    // Update last active time in localStorage
     localStorage.setItem("lastActive", new Date().toISOString());
   }, []);
+
+  // Extract data from unified state
+  const agentStatus = unifiedState?.agentStatus || null;
+  const direction = unifiedState?.direction || null;
+  const crm = unifiedState?.crm || null;
+  const valueMetrics = unifiedState?.value || null;
 
   if (!rawTasks) {
     return (
@@ -39,7 +78,7 @@ export default function DashboardPage() {
 
   const tasks = rawTasks.map((t) => {
     const task = convexTaskToTask(t);
-    return { id: task.id, title: task.title, status: task.status, activity: task.activity };
+    return { id: task.id, title: task.title, status: task.status, activity: task.activity, outcome: task.outcome };
   });
 
   const counts = TASK_COLUMNS.map((column) => ({
@@ -99,7 +138,7 @@ export default function DashboardPage() {
               <div className="flex-1 space-y-1">
                 <p className="text-xs font-medium uppercase tracking-widest text-indigo-400/80">Mission Statement</p>
                 <p className="text-lg font-medium leading-relaxed text-foreground md:text-xl">
-                  Build NW Global Enterprise into an autonomous AI-powered business generating <span className="text-indigo-400">$40K+ annually</span> — one person, multiple agents, infinite leverage.
+                  Build a 24/7 autonomous organization of AI agents that consistently does real work and produces measurable value, powered by strong agent-to-agent coordination primitives that compound the ecosystem&apos;s capabilities over time, and deploy autonomous wealth systems that steadily scale into a durable <span className="text-indigo-400">$100k/month</span> run rate.
                 </p>
                 <p className="text-xs text-muted-foreground/70">
                   Every task should move us closer to this mission. When idle: reverse-prompt with &ldquo;What is 1 task to get closer to our mission?&rdquo;
@@ -271,6 +310,69 @@ export default function DashboardPage() {
         </AnimatedSection>
       ) : null}
 
+      {/* CRM - Client & Lead Tracking */}
+      {crm ? (
+        <AnimatedSection delay={0.14}>
+          <Card className="overflow-hidden border-purple-500/30 bg-gradient-to-r from-purple-950/30 via-slate-900/50 to-purple-950/30">
+            <CardHeader className="p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/20">
+                    <span className="text-lg">👥</span>
+                  </div>
+                  <div>
+                    <CardTitle className="text-base">CRM — Client & Lead Pipeline</CardTitle>
+                    <CardDescription>Track contacts, leads, and revenue opportunities</CardDescription>
+                  </div>
+                </div>
+                <Badge variant="default" className="gap-1">
+                  {crm.stats.activeLeads} Active Leads
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-5 pt-0">
+              <div className="grid gap-3 text-xs md:grid-cols-4">
+                <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-3">
+                  <p className="text-muted-foreground">Total Contacts</p>
+                  <p className="mt-1 text-lg font-semibold text-purple-400">{crm.stats.totalContacts}</p>
+                  <p className="text-[10px] text-muted-foreground">All time</p>
+                </div>
+                <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3">
+                  <p className="text-muted-foreground">Active Leads</p>
+                  <p className="mt-1 text-lg font-semibold text-indigo-400">{crm.stats.activeLeads}</p>
+                  <p className="text-[10px] text-muted-foreground">In pipeline</p>
+                </div>
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                  <p className="text-muted-foreground">Active Clients</p>
+                  <p className="mt-1 text-lg font-semibold text-emerald-400">{crm.stats.activeClients}</p>
+                  <p className="text-[10px] text-muted-foreground">Paying customers</p>
+                </div>
+                <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                  <p className="text-muted-foreground">Total Revenue</p>
+                  <p className="mt-1 text-lg font-semibold text-amber-400">${crm.stats.totalRevenue.toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground">Lifetime value</p>
+                </div>
+              </div>
+              {crm.stats.totalContacts === 0 ? (
+                <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+                  <p className="font-medium text-foreground">🚀 CRM Ready</p>
+                  <p className="mt-1 text-muted-foreground">
+                    CRM initialized and ready to track contacts. Once outreach begins, leads and clients will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+                  <p className="font-medium text-foreground">Pipeline Value: ${Object.values(crm.pipeline.value).reduce((a, b) => a + b, 0).toLocaleString()}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {crm.pipeline.stages.join(" → ")}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </AnimatedSection>
+      ) : null}
+
       <AnimatedSection className="grid gap-4 lg:grid-cols-2" delay={0.15}>
         <Card className="border-white/15">
           <CardHeader className="p-6 pb-3">
@@ -378,6 +480,67 @@ export default function DashboardPage() {
             </div>
           </CardContent>
         </Card>
+      </AnimatedSection>
+
+      {/* System Vitals - Real-time monitoring */}
+      <AnimatedSection className="grid gap-4 lg:grid-cols-2" delay={0.20}>
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">💻</span> System Vitals
+            </CardTitle>
+            <CardDescription>
+              Real-time system health monitoring
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <VitalsPanel />
+          </CardContent>
+        </Card>
+
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">💰</span> Token Economy
+            </CardTitle>
+            <CardDescription>
+              Cost tracking & quota management
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <CostPanel />
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* Task Velocity - Time tracking metrics */}
+      <AnimatedSection delay={0.21}>
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">⏱️</span> Task Velocity
+            </CardTitle>
+            <CardDescription>
+              Average time spent in each status
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <TimeTrackingPanel metrics={taskMetrics} />
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* Value vs Busywork - Outcome Tracking via ValuePanel */}
+      <AnimatedSection delay={0.22}>
+        {valueMetrics ? (
+          <ValuePanel metrics={valueMetrics} />
+        ) : (
+          <Card className="border-white/15">
+            <CardContent className="p-6">
+              <p className="text-sm text-muted-foreground">Loading value metrics…</p>
+            </CardContent>
+          </Card>
+        )}
       </AnimatedSection>
     </div>
   );

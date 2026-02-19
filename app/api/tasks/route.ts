@@ -1,32 +1,39 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getConvexClient } from "@/lib/convex-server";
 import { api } from "@/convex/_generated/api";
+import { isDemoModeServer, sanitizeTask } from "@/lib/privacy";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const client = getConvexClient();
     const tasks = await client.query(api.tasks.list);
-    const formatted = tasks.map((t) => ({
-      id: t.taskId,
-      title: t.title,
-      description: t.description,
-      project: t.project,
-      owner: t.owner,
-      status: t.status,
-      priority: t.priority,
-      tags: t.tags,
-      notes: t.notes,
-      outputLocation: t.outputLocation,
-      reviewers: t.reviewers,
-      completionCriteria: t.completionCriteria,
-      completionEvidence: t.completionEvidence,
-      reviewInstructions: t.reviewInstructions,
-      dueDate: t.dueDate,
-      createdAt: t.createdAt,
-      updatedAt: t.updatedAt,
-      createdBy: t.createdBy,
-      activity: t.activity,
-    }));
+    const demoMode = isDemoModeServer(request);
+    
+    const formatted = tasks.map((t) => {
+      const task = {
+        id: t.taskId,
+        title: t.title,
+        description: t.description,
+        project: t.project,
+        owner: t.owner,
+        status: t.status,
+        priority: t.priority,
+        tags: t.tags,
+        notes: t.notes,
+        outputLocation: t.outputLocation,
+        reviewers: t.reviewers,
+        completionCriteria: t.completionCriteria,
+        completionEvidence: t.completionEvidence,
+        reviewInstructions: t.reviewInstructions,
+        dueDate: t.dueDate,
+        createdAt: t.createdAt,
+        updatedAt: t.updatedAt,
+        createdBy: t.createdBy,
+        activity: t.activity,
+      };
+      return demoMode ? sanitizeTask(task) : task;
+    });
+    
     return NextResponse.json({ tasks: formatted });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
