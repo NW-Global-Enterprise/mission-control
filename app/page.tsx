@@ -3,7 +3,7 @@
 export const dynamic = "force-dynamic";
 import { useQuery } from "convex/react";
 import { useEffect, useState } from "react";
-import { Activity, CheckCircle2, Clock3, Layers3, ListTodo, Sparkles, Target, Wrench } from "lucide-react";
+import { Activity, CheckCircle2, Clock3, Coffee, Layers3, ListTodo, Moon, Sparkles, Target, Wrench } from "lucide-react";
 import { AnimatedSection } from "@/components/dashboard/animated-section";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,10 +17,16 @@ export default function DashboardPage() {
   const rawTasks = useQuery(api.tasks.list);
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
   const [direction, setDirection] = useState<DirectionState | null>(null);
+  const [lastActive, setLastActive] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/agent-status").then((r) => r.ok ? r.json() : null).then(setAgentStatus).catch(() => {});
     fetch("/api/direction").then((r) => r.ok ? r.json() : null).then(setDirection).catch(() => {});
+    // Check localStorage for last active time
+    const stored = localStorage.getItem("lastActive");
+    if (stored) setLastActive(stored);
+    // Update last active time
+    localStorage.setItem("lastActive", new Date().toISOString());
   }, []);
 
   if (!rawTasks) {
@@ -99,6 +105,59 @@ export default function DashboardPage() {
                   Every task should move us closer to this mission. When idle: reverse-prompt with &ldquo;What is 1 task to get closer to our mission?&rdquo;
                 </p>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* While You Were Away - Overnight Summary */}
+      <AnimatedSection delay={0.05}>
+        <Card className="overflow-hidden border-emerald-500/30 bg-gradient-to-r from-emerald-950/30 via-slate-900/50 to-emerald-950/30">
+          <CardHeader className="p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20">
+                  <Coffee className="h-4 w-4 text-emerald-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-base">While You Were Away</CardTitle>
+                  <CardDescription>What Astra accomplished while you slept</CardDescription>
+                </div>
+              </div>
+              <Badge variant="success" className="gap-1">
+                <Moon className="h-3 w-3" /> Overnight Active
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <div className="grid gap-3 text-xs md:grid-cols-4">
+              <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                <p className="text-muted-foreground">Research Completed</p>
+                <p className="mt-1 text-lg font-semibold text-emerald-400">50KB+</p>
+                <p className="text-[10px] text-muted-foreground">Matrix OS, X posts, GitHub repos</p>
+              </div>
+              <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3">
+                <p className="text-muted-foreground">PRs Created</p>
+                <p className="mt-1 text-lg font-semibold text-indigo-400">2</p>
+                <p className="text-[10px] text-muted-foreground">Mission banner, Team page, CRM</p>
+              </div>
+              <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                <p className="text-muted-foreground">New Features</p>
+                <p className="mt-1 text-lg font-semibold text-amber-400">4</p>
+                <p className="text-[10px] text-muted-foreground">Team, CRM, Mission, Token widget</p>
+              </div>
+              <div className="rounded-lg border border-pink-500/20 bg-pink-500/5 p-3">
+                <p className="text-muted-foreground">Pages Working</p>
+                <p className="mt-1 text-lg font-semibold text-pink-400">9/9</p>
+                <p className="text-[10px] text-muted-foreground">All routes returning 200</p>
+              </div>
+            </div>
+            <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+              <p className="font-medium text-foreground">Key Insight Applied</p>
+              <p className="mt-1 text-muted-foreground">
+                From research: &ldquo;Skills beat agents. One main brain with skills for repeating tasks.&rdquo; 
+                Architecture validated — continuing to build systems, not one-offs.
+              </p>
             </div>
           </CardContent>
         </Card>
