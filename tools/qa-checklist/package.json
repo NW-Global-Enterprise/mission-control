@@ -1,0 +1,16 @@
+{
+  "name": "qa-checklist",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated QA checklist using Lighthouse, Puppeteer, and axe-core",
+  "main": "qa.js",
+  "scripts": {
+    "qa": "node qa.js"
+  },
+  "dependencies": {
+    "@axe-core/puppeteer": "^4.10.2",
+    "chrome-launcher": "^1.2.1",
+    "lighthouse": "^12.8.2",
+    "puppeteer": "^24.3.1"
+  }
+}
