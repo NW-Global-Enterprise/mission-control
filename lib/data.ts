@@ -324,8 +324,10 @@ export const createTask = async (payload: {
   tags: string[];
   project?: string;
   owner?: "astra" | "tyler";
+  priority?: "critical" | "high" | "medium" | "low";
   outputLocation?: string;
   reviewers?: string[];
+  dueDate?: string;
   createdBy?: "astra" | "tyler";
 }): Promise<Task> => {
   const now = new Date().toISOString();
@@ -338,10 +340,12 @@ export const createTask = async (payload: {
     project: payload.project || "general",
     owner: payload.owner || actor,
     status: "not-started",
+    priority: payload.priority || "medium",
     tags: payload.tags,
     notes: [],
     outputLocation: payload.outputLocation,
     reviewers: payload.reviewers,
+    dueDate: payload.dueDate,
     createdAt: now,
     updatedAt: now,
     createdBy: actor,

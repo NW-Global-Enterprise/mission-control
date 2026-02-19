@@ -17,14 +17,10 @@ export const TopNav = () => {
           <NavLink href="/" label="Dashboard" />
           <NavLink href="/kanban" label="Kanban" />
           <NavLink href="/projects" label="Projects" />
-          <NavLink href="/brain" label="Second Brain" />
-          <NavLink href="/memory" label="Memory" />
-          <NavLink href="/approvals" label="Approvals" />
           <NavLink href="/calendar" label="Calendar" />
           <NavLink href="/content" label="Content" />
           <NavLink href="/activity" label="Activity" />
-          <NavLink href="/team" label="Team" />
-          <NavLink href="/settings" label="Settings" />
+          <NavLink href="/office" label="Office" />
         </nav>
       </div>
     </header>

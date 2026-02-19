@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { X, CheckCircle, Circle, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Project, Task, TaskStatus } from "@/lib/types";
 import { formatDateTime, statusLabel } from "@/lib/utils";
 
-type ProjectWithTasks = Project & { matchedTasks: Task[] };
+type ProjectWithTasks = Project & { matchedTasks: Task[]; criteriaProgress: number };
 
 const STATUS_COLORS: Record<TaskStatus, string> = {
   "not-started": "bg-zinc-600",
@@ -21,24 +21,61 @@ const STATUS_COLORS: Record<TaskStatus, string> = {
 const projectSlug = (name: string): string =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/**
+ * Calculate project progress based on Definition of Done criteria, NOT task count.
+ * Each numbered item in definitionOfDone counts as a criterion.
+ * We check completion_evidence across tasks to see which criteria are met.
+ */
+function calculateCriteriaProgress(project: Project, tasks: Task[]): number {
+  const dod = project.definitionOfDone || "";
+  // Extract numbered criteria: "1) ...", "2) ...", etc
+  const criteria = dod.split(/\d+\)\s*/).filter(s => s.trim().length > 0);
+  if (criteria.length === 0) {
+    // Fallback: if no structured criteria, use task completion ratio
+    if (tasks.length === 0) return 0;
+    const done = tasks.filter(t => t.status === "complete").length;
+    return Math.round((done / tasks.length) * 100);
+  }
+  
+  // Check each criterion against task evidence and completion
+  const allEvidence = tasks
+    .filter(t => t.completionEvidence)
+    .map(t => (t.completionEvidence || "").toLowerCase())
+    .join(" ");
+  const allTitles = tasks
+    .filter(t => t.status === "complete")
+    .map(t => t.title.toLowerCase())
+    .join(" ");
+  const combined = allEvidence + " " + allTitles;
+  
+  let met = 0;
+  for (const criterion of criteria) {
+    const words = criterion.toLowerCase().trim().split(/\s+/).slice(0, 4);
+    // Simple heuristic: if key words from criterion appear in evidence
+    const keyWordMatches = words.filter(w => w.length > 3 && combined.includes(w));
+    if (keyWordMatches.length >= Math.min(2, words.filter(w => w.length > 3).length)) {
+      met++;
+    }
+  }
+  
+  return Math.round((met / criteria.length) * 100);
+}
+
 export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: Task[] }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const enriched: ProjectWithTasks[] = projects.map((p) => {
     const slug = projectSlug(p.name);
     const matchedTasks = tasks.filter((t) => t.project === slug || t.project === p.id);
-    return { ...p, matchedTasks };
+    const criteriaProgress = calculateCriteriaProgress(p, matchedTasks);
+    return { ...p, matchedTasks, criteriaProgress };
   });
 
   const selected = enriched.find((p) => p.id === selectedId) ?? null;
 
   const getStatusCounts = (projectTasks: Task[]) => {
     const counts: Record<TaskStatus, number> = {
-      "not-started": 0,
-      "in-progress": 0,
-      blocked: 0,
-      review: 0,
-      complete: 0
+      "not-started": 0, "in-progress": 0, blocked: 0, review: 0, complete: 0
     };
     for (const t of projectTasks) {
       if (t.status in counts) counts[t.status]++;
@@ -46,18 +83,13 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
     return counts;
   };
 
-  const getProgress = (projectTasks: Task[]) => {
-    if (projectTasks.length === 0) return 0;
-    const done = projectTasks.filter((t) => t.status === "complete").length;
-    return Math.round((done / projectTasks.length) * 100);
-  };
-
   return (
     <>
       <div className="grid gap-4 md:grid-cols-2">
         {enriched.map((project) => {
           const counts = getStatusCounts(project.matchedTasks);
-          const progress = getProgress(project.matchedTasks);
+          const progress = project.criteriaProgress;
+          const progressColor = progress >= 80 ? "bg-emerald-500" : progress >= 50 ? "bg-amber-500" : progress >= 20 ? "bg-blue-500" : "bg-zinc-500";
 
           return (
             <Card
@@ -79,18 +111,19 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
               <CardContent className="space-y-3">
                 <p className="text-sm text-muted-foreground line-clamp-2">{project.description}</p>
 
-                {/* Progress bar */}
+                {/* Progress bar — based on completion criteria, NOT task count */}
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Progress</span>
+                    <span className="text-muted-foreground">Criteria Progress</span>
                     <span className="font-medium">{progress}%</span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-muted/30">
                     <div
-                      className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                      className={`h-full rounded-full ${progressColor} transition-all duration-500`}
                       style={{ width: `${progress}%` }}
                     />
                   </div>
+                  <p className="text-[10px] text-muted-foreground/60">Based on Definition of Done criteria, not task count</p>
                 </div>
 
                 {/* Status breakdown */}
@@ -109,11 +142,6 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
                     <span className="text-xs text-muted-foreground">No tasks yet</span>
                   ) : null}
                 </div>
-
-                <p className="text-xs text-muted-foreground">
-                  {project.matchedTasks.length} task{project.matchedTasks.length !== 1 ? "s" : ""}
-                  {" · "}Strategic: {project.strategicRelevance.slice(0, 80)}{project.strategicRelevance.length > 80 ? "…" : ""}
-                </p>
               </CardContent>
             </Card>
           );
@@ -143,12 +171,25 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
               <Badge variant={selected.status === "active" ? "info" : selected.status === "complete" ? "success" : "default"}>
                 {selected.status}
               </Badge>
+              <Badge variant="default">{selected.criteriaProgress}% criteria met</Badge>
             </div>
 
             <section className="space-y-4">
               <div>
                 <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
                 <p className="mt-1 text-sm">{selected.description}</p>
+              </div>
+
+              <div>
+                <h4 className="text-sm font-medium text-muted-foreground">Completion Criteria</h4>
+                <p className="mt-1 text-sm whitespace-pre-line">{selected.completionCriteria}</p>
+              </div>
+
+              <div>
+                <h4 className="text-sm font-medium text-emerald-400 flex items-center gap-1.5">
+                  <CheckCircle className="h-3.5 w-3.5" /> Definition of Done
+                </h4>
+                <p className="mt-1 text-sm whitespace-pre-line">{selected.definitionOfDone}</p>
               </div>
 
               <div>
@@ -163,22 +204,14 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
                 </div>
               ) : null}
 
-              <div>
-                <h4 className="text-sm font-medium text-muted-foreground">Completion Criteria</h4>
-                <p className="mt-1 text-sm">{selected.completionCriteria}</p>
-              </div>
-
-              <div>
-                <h4 className="text-sm font-medium text-muted-foreground">Definition of Done</h4>
-                <p className="mt-1 text-sm whitespace-pre-line">{selected.definitionOfDone}</p>
-              </div>
-
               {selected.risks && selected.risks.length > 0 ? (
                 <div>
-                  <h4 className="text-sm font-medium text-muted-foreground">Risks / Blockers</h4>
+                  <h4 className="text-sm font-medium text-red-400 flex items-center gap-1.5">
+                    <AlertTriangle className="h-3.5 w-3.5" /> Risks
+                  </h4>
                   <ul className="mt-1 space-y-1">
                     {selected.risks.map((risk) => (
-                      <li key={risk} className="text-sm text-red-300">⚠ {risk}</li>
+                      <li key={risk} className="text-sm text-red-300">• {risk}</li>
                     ))}
                   </ul>
                 </div>
@@ -202,9 +235,18 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
                     .map((task) => (
                       <div key={task.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
                         <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-medium">{task.title}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">{task.description}</p>
+                          <div className="flex items-start gap-2">
+                            {task.status === "complete" ? (
+                              <CheckCircle className="mt-0.5 h-4 w-4 text-emerald-400 shrink-0" />
+                            ) : (
+                              <Circle className="mt-0.5 h-4 w-4 text-muted-foreground shrink-0" />
+                            )}
+                            <div>
+                              <p className="text-sm font-medium">{task.title}</p>
+                              {task.completionCriteria && (
+                                <p className="mt-0.5 text-xs text-muted-foreground/70">✓ {task.completionCriteria.slice(0, 100)}</p>
+                              )}
+                            </div>
                           </div>
                           <Badge
                             variant={task.status === "complete" ? "success" : task.status === "blocked" ? "danger" : task.status === "in-progress" ? "info" : "default"}
@@ -212,11 +254,6 @@ export const ProjectsView = ({ projects, tasks }: { projects: Project[]; tasks: 
                           >
                             {statusLabel(task.status)}
                           </Badge>
-                        </div>
-                        <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                          <span>Owner: {task.owner}</span>
-                          {task.outputLocation ? <span>Output: <code className="font-mono">{task.outputLocation}</code></span> : null}
-                          {task.completionCriteria ? <span>✓ Has criteria</span> : null}
                         </div>
                       </div>
                     ))}

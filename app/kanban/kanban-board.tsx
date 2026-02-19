@@ -5,28 +5,39 @@ import { Activity, Loader2, RefreshCw, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { TASK_COLUMNS } from "@/lib/constants";
-import type { Task, TaskStatus } from "@/lib/types";
+import type { Project, Task, TaskStatus } from "@/lib/types";
 import { cn, formatDateTime, statusLabel } from "@/lib/utils";
 
 type CreateTaskInput = {
   title: string;
   description: string;
+  project: string;
+  owner: Task["owner"];
+  priority: Task["priority"];
+  status: TaskStatus;
   tags: string[];
+  completionCriteria: string;
+  outputLocation?: string;
+  reviewers?: string[];
+  dueDate?: string;
 };
 
-const parseTags = (value: string): string[] =>
+const parseCommaList = (value: string): string[] =>
   value
     .split(",")
     .map((tag) => tag.trim())
     .filter((tag) => tag.length > 0);
 
-type TaskPriority = "critical" | "high" | "medium" | "low";
+const parseReviewers = (value: string): Task["owner"][] =>
+  parseCommaList(value)
+    .map((reviewer) => reviewer.toLowerCase())
+    .filter((reviewer): reviewer is Task["owner"] => reviewer === "astra" || reviewer === "tyler");
 
-const priorityClassMap: Record<TaskPriority, string> = {
+const priorityClassMap: Record<Task["priority"], string> = {
   critical: "border-danger/40 bg-danger/15 text-red-300",
   high: "border-orange-400/35 bg-orange-500/15 text-orange-300",
   medium: "border-warning/35 bg-warning/15 text-amber-300",
@@ -34,31 +45,12 @@ const priorityClassMap: Record<TaskPriority, string> = {
 };
 
 const ownerClassMap: Record<Task["owner"], string> = {
-  astra: "border-violet-400/30 bg-violet-500/15 text-violet-300",
-  tyler: "border-blue-400/30 bg-blue-500/15 text-blue-300"
+  astra: "border-violet-400/30 bg-violet-500/20 text-violet-200",
+  tyler: "border-blue-400/30 bg-blue-500/20 text-blue-200"
 };
 
-const getTaskPriority = (task: Task): TaskPriority => {
-  const lowerTags = task.tags.map((tag) => tag.toLowerCase());
-
-  if (lowerTags.includes("critical")) {
-    return "critical";
-  }
-
-  if (lowerTags.includes("high")) {
-    return "high";
-  }
-
-  if (lowerTags.includes("medium")) {
-    return "medium";
-  }
-
-  if (lowerTags.includes("low")) {
-    return "low";
-  }
-
-  return "low";
-};
+const inputClassName =
+  "h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
 export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[]; focusTaskId?: string }) => {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
@@ -69,13 +61,43 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
   const [savingDetails, setSavingDetails] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectsLoading, setProjectsLoading] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  const [newProject, setNewProject] = useState("");
+  const [newOwner, setNewOwner] = useState<"" | Task["owner"]>("");
+  const [newPriority, setNewPriority] = useState<"" | Task["priority"]>("");
+  const [newStatus, setNewStatus] = useState<TaskStatus>("not-started");
   const [newTags, setNewTags] = useState("");
+  const [newCompletionCriteria, setNewCompletionCriteria] = useState("");
+  const [newOutputLocation, setNewOutputLocation] = useState("");
+  const [newReviewers, setNewReviewers] = useState("");
+  const [newDueDate, setNewDueDate] = useState("");
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [noteDraft, setNoteDraft] = useState("");
   const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    const loadProjects = async () => {
+      setProjectsLoading(true);
+      try {
+        const response = await fetch("/api/projects");
+        if (response.ok) {
+          const payload = (await response.json()) as { projects: Project[] };
+          setProjects(payload.projects ?? []);
+        }
+      } catch {
+        setError("Could not load projects.");
+      } finally {
+        setProjectsLoading(false);
+      }
+    };
+
+    void loadProjects();
+  }, []);
 
   // Auto-refresh every 60 seconds
   useEffect(() => {
@@ -180,14 +202,23 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
   };
 
   const onCreateTask = async (): Promise<void> => {
+    const reviewers = parseReviewers(newReviewers);
     const payload: CreateTaskInput = {
       title: newTitle.trim(),
       description: newDescription.trim(),
-      tags: parseTags(newTags)
+      project: newProject,
+      owner: newOwner as Task["owner"],
+      priority: newPriority as Task["priority"],
+      status: newStatus,
+      tags: parseCommaList(newTags),
+      completionCriteria: newCompletionCriteria.trim(),
+      outputLocation: newOutputLocation.trim() || undefined,
+      reviewers: reviewers.length > 0 ? reviewers : undefined,
+      dueDate: newDueDate || undefined
     };
 
-    if (!payload.title || !payload.description) {
-      setError("Title and description are required.");
+    if (!payload.title || !payload.description || !payload.project || !payload.owner || !payload.priority || !payload.completionCriteria) {
+      setError("Title, description, project, owner, priority, and completion criteria are required.");
       return;
     }
 
@@ -209,9 +240,18 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
       setTasks((currentTasks) => [result.task, ...currentTasks]);
       setNewTitle("");
       setNewDescription("");
+      setNewProject("");
+      setNewOwner("");
+      setNewPriority("");
+      setNewStatus("not-started");
       setNewTags("");
+      setNewCompletionCriteria("");
+      setNewOutputLocation("");
+      setNewReviewers("");
+      setNewDueDate("");
       setSelectedTaskId(result.task.id);
       setDescriptionDraft(result.task.description);
+      setIsCreateOpen(false);
     } catch {
       setError("Could not create task. Try again.");
     } finally {
@@ -345,7 +385,7 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
                   <span className="text-sm text-muted-foreground italic">None</span>
                 ) : (
                   activeAgents.map((agent) => (
-                    <Badge key={agent} className={cn("text-[10px] capitalize", ownerClassMap[agent as Task["owner"]])}>
+                    <Badge key={agent} className={cn("text-[10px] font-semibold capitalize", ownerClassMap[agent as Task["owner"]])}>
                       {agent} ({inProgressByOwner[agent]})
                     </Badge>
                   ))
@@ -374,22 +414,12 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Create Task</CardTitle>
-            <CardDescription>Capture new work and drop it into the board.</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3 md:grid-cols-3">
-            <Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Title" />
-            <Input value={newTags} onChange={(event) => setNewTags(event.target.value)} placeholder="Tags (comma separated)" />
-            <Button onClick={() => void onCreateTask()} disabled={creating}>
-              {creating ? "Creating…" : "Add Task"}
-            </Button>
-            <Textarea
-              className="md:col-span-3"
-              value={newDescription}
-              onChange={(event) => setNewDescription(event.target.value)}
-              placeholder="Description"
-            />
+          <CardContent className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-lg font-semibold">Kanban Board</h2>
+              <p className="text-sm text-muted-foreground">Create a new task, then drag it to the right lane.</p>
+            </div>
+            <Button onClick={() => setIsCreateOpen(true)}>Create Task</Button>
           </CardContent>
         </Card>
 
@@ -421,7 +451,7 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
                 {column.tasks.map((task) => {
                   const isSaving = savingTaskId === task.id;
                   const isDeleting = deletingTaskId === task.id;
-                  const priority = getTaskPriority(task);
+                  const priority = task.priority ?? "low";
                   const isActiveNow = task.id === activeNowTaskId;
 
                   return (
@@ -459,8 +489,12 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
                           Updated {formatDistanceToNow(new Date(task.updatedAt), { addSuffix: true })}
                         </p>
                         <div className="mt-3 flex flex-wrap gap-1.5">
-                          <Badge className={cn("text-[10px] capitalize", ownerClassMap[task.owner])}>{task.owner}</Badge>
-                          <Badge className={cn("text-[10px] capitalize", priorityClassMap[priority])}>{priority}</Badge>
+                          <Badge className={cn("text-[10px] font-semibold uppercase tracking-wide", ownerClassMap[task.owner])}>
+                            {task.owner}
+                          </Badge>
+                          <Badge className={cn("text-[10px] font-semibold uppercase tracking-wide", priorityClassMap[priority])}>
+                            {priority}
+                          </Badge>
                           {task.tags.map((tag) => (
                             <Badge key={tag} variant="default" className="text-[10px]">
                               {tag}
@@ -499,6 +533,147 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
         </div>
       </div>
 
+      {isCreateOpen ? (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" onClick={() => setIsCreateOpen(false)}>
+          <aside
+            className="absolute inset-y-0 right-0 w-full max-w-2xl overflow-y-auto border-l border-border bg-background p-5 shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h3 className="text-xl font-semibold">Create Task</h3>
+                <p className="text-sm text-muted-foreground">Capture the details so the board stays clear.</p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setIsCreateOpen(false)}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Title *</span>
+                  <Input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Task title" />
+                </label>
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Project *</span>
+                  <select
+                    className={inputClassName}
+                    value={newProject}
+                    onChange={(event) => setNewProject(event.target.value)}
+                  >
+                    <option value="">{projectsLoading ? "Loading projects..." : "Select a project"}</option>
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Owner *</span>
+                  <select className={inputClassName} value={newOwner} onChange={(event) => setNewOwner(event.target.value as Task["owner"]) }>
+                    <option value="">Select owner</option>
+                    <option value="astra">Astra</option>
+                    <option value="tyler">Tyler</option>
+                  </select>
+                </label>
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Priority *</span>
+                  <select
+                    className={inputClassName}
+                    value={newPriority}
+                    onChange={(event) => setNewPriority(event.target.value as Task["priority"])}
+                  >
+                    <option value="">Select priority</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </label>
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Status</span>
+                  <select
+                    className={inputClassName}
+                    value={newStatus}
+                    onChange={(event) => setNewStatus(event.target.value as TaskStatus)}
+                  >
+                    <option value="not-started">Not started</option>
+                    <option value="in-progress">In progress</option>
+                    <option value="blocked">Blocked</option>
+                    <option value="review">Review</option>
+                    <option value="complete">Complete</option>
+                  </select>
+                </label>
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Due date</span>
+                  <input
+                    type="date"
+                    className={inputClassName}
+                    value={newDueDate}
+                    onChange={(event) => setNewDueDate(event.target.value)}
+                  />
+                </label>
+              </div>
+
+              <label className="space-y-2 text-sm">
+                <span className="text-muted-foreground">Description *</span>
+                <Textarea
+                  value={newDescription}
+                  onChange={(event) => setNewDescription(event.target.value)}
+                  placeholder="What needs to happen?"
+                  className="min-h-24"
+                />
+              </label>
+
+              <label className="space-y-2 text-sm">
+                <span className="text-muted-foreground">Completion criteria *</span>
+                <Textarea
+                  value={newCompletionCriteria}
+                  onChange={(event) => setNewCompletionCriteria(event.target.value)}
+                  placeholder="What does done look like?"
+                  className="min-h-20"
+                />
+              </label>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Tags</span>
+                  <Input value={newTags} onChange={(event) => setNewTags(event.target.value)} placeholder="comma separated" />
+                </label>
+                <label className="space-y-2 text-sm">
+                  <span className="text-muted-foreground">Reviewers</span>
+                  <Input
+                    value={newReviewers}
+                    onChange={(event) => setNewReviewers(event.target.value)}
+                    placeholder="tyler, astra"
+                  />
+                </label>
+              </div>
+
+              <label className="space-y-2 text-sm">
+                <span className="text-muted-foreground">Output location</span>
+                <Input
+                  value={newOutputLocation}
+                  onChange={(event) => setNewOutputLocation(event.target.value)}
+                  placeholder="Where will the output live?"
+                />
+              </label>
+
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={() => setIsCreateOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={() => void onCreateTask()} disabled={creating}>
+                  {creating ? "Creating…" : "Create task"}
+                </Button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
       {selectedTask ? (
         <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={() => setSelectedTaskId(null)}>
           <aside
@@ -519,7 +694,12 @@ export const KanbanBoard = ({ initialTasks, focusTaskId }: { initialTasks: Task[
 
             <div className="mb-4 flex flex-wrap gap-2">
               <Badge variant="info">{statusLabel(selectedTask.status)}</Badge>
-              <Badge variant="default">Owner: {selectedTask.owner}</Badge>
+              <Badge className={cn("text-[10px] font-semibold uppercase tracking-wide", ownerClassMap[selectedTask.owner])}>
+                Owner: {selectedTask.owner}
+              </Badge>
+              <Badge className={cn("text-[10px] font-semibold uppercase tracking-wide", priorityClassMap[selectedTask.priority])}>
+                Priority: {selectedTask.priority}
+              </Badge>
               <Badge variant="default">Project: {selectedTask.project}</Badge>
               {selectedTask.tags.map((tag) => (
                 <Badge key={tag} variant="default">#{tag}</Badge>

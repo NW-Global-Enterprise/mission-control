@@ -1,19 +1,21 @@
-import { Activity, CheckCircle2, Clock3, Layers3, ListTodo, Sparkles, Sun, Workflow, Wrench } from "lucide-react";
+import { Activity, CheckCircle2, Clock3, Layers3, ListTodo, Sparkles, Wrench } from "lucide-react";
 import { AnimatedSection } from "@/components/dashboard/animated-section";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TASK_COLUMNS } from "@/lib/constants";
-import { readAgentStatus, readApprovals, readCalendarEvents, readDirection, readTasks } from "@/lib/data";
+import { getAllTasks } from "@/lib/db";
+import { readAgentStatus, readDirection } from "@/lib/data";
 import { formatDateTime, statusLabel } from "@/lib/utils";
+import type { TaskStatus } from "@/lib/types";
 
 const DashboardPage = async () => {
-  const [tasks, approvals, agentStatus, calendarEvents, direction] = await Promise.all([
-    readTasks(),
-    readApprovals(),
-    readAgentStatus(),
-    readCalendarEvents(),
-    readDirection()
-  ]);
+  const dbTasks = getAllTasks();
+  const tasks = dbTasks.map(t => ({
+    id: t.id, title: t.title, status: t.status as TaskStatus,
+    activity: t.activity,
+  }));
+  const agentStatus = await readAgentStatus();
+  const direction = await readDirection();
 
   const counts = TASK_COLUMNS.map((column) => ({
     id: column.id,
@@ -23,7 +25,6 @@ const DashboardPage = async () => {
 
   const totalTasks = tasks.length;
   const completedTasks = counts.find((entry) => entry.id === "complete")?.count ?? 0;
-  const pendingApprovals = approvals.filter((item) => item.status === "pending").length;
   const activeTasks = counts.find((entry) => entry.id === "in-progress")?.count ?? 0;
 
   const recentActivity = tasks
@@ -38,11 +39,6 @@ const DashboardPage = async () => {
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
     .slice(0, 15);
 
-  const upcomingTodoistTasks = calendarEvents
-    .filter((event) => event.type === "task")
-    .sort((a, b) => new Date(`${a.date}T${a.time ?? "09:00"}:00`).getTime() - new Date(`${b.date}T${b.time ?? "09:00"}:00`).getTime())
-    .slice(0, 3);
-
   return (
     <div className="page-transition space-y-8 pb-8 lg:space-y-10">
       <AnimatedSection delay={0.02}>
@@ -54,13 +50,13 @@ const DashboardPage = async () => {
                 Mission Control
               </Badge>
               <Badge className="border-white/15 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.08em] text-foreground/90">
-                Live Snapshot
+                Live · SQLite
               </Badge>
             </div>
             <div className="space-y-2">
               <h2 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h2>
               <p className="max-w-2xl text-sm leading-6 text-muted-foreground md:text-[15px]">
-                Mission health, task velocity, and the latest operator activity in one high-signal command center.
+                NW Global Enterprise operations — task velocity, agent status, and system health.
               </p>
             </div>
           </CardHeader>
@@ -103,19 +99,18 @@ const DashboardPage = async () => {
         </Card>
         <Card className="border-white/15">
           <CardHeader className="p-5">
-            <CardTitle className="flex items-center gap-2 text-sm"><Clock3 className="h-4 w-4" /> Pending Approvals</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-sm"><Wrench className="h-4 w-4" /> Active</CardTitle>
           </CardHeader>
           <CardContent className="p-5 pt-0">
-            <p className="text-3xl font-semibold tracking-tight">{pendingApprovals}</p>
+            <p className="text-3xl font-semibold tracking-tight">{activeTasks}</p>
           </CardContent>
         </Card>
         <Card className="border-white/15">
           <CardHeader className="p-5">
-            <CardTitle className="flex items-center gap-2 text-sm"><Wrench className="h-4 w-4" /> Agent Status</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-sm"><Clock3 className="h-4 w-4" /> Agent</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 p-5 pt-0">
             <Badge variant={agentStatus?.status === "working" ? "info" : "default"}>{agentStatus?.status ?? "offline"}</Badge>
-            <p className="text-xs text-muted-foreground">Heartbeat: {agentStatus?.lastHeartbeat ? formatDateTime(agentStatus.lastHeartbeat) : "No heartbeat"}</p>
             <p className="text-sm">{agentStatus?.currentTask ?? "No active task"}</p>
           </CardContent>
         </Card>
@@ -139,7 +134,7 @@ const DashboardPage = async () => {
 
           <Card className="border-white/15">
             <CardHeader className="p-5 pb-2">
-              <CardTitle className="flex items-center gap-2 text-sm">💰 Revenue Initiatives</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-sm">💰 Revenue</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 p-5 pt-1">
               {direction.activeObjectives.map((obj) => (
@@ -171,43 +166,37 @@ const DashboardPage = async () => {
                   <p key={r} className="text-xs text-muted-foreground">⚠ {r}</p>
                 ))}
               </div>
-              {direction.pendingDecisions.length > 0 ? (
-                <div>
-                  <p className="text-xs font-medium text-amber-400 mb-1">Pending Decisions</p>
-                  {direction.pendingDecisions.map((d) => (
-                    <p key={d} className="text-xs text-muted-foreground">→ {d}</p>
-                  ))}
-                </div>
-              ) : null}
             </CardContent>
           </Card>
         </AnimatedSection>
       ) : null}
 
-      <AnimatedSection className="grid gap-4 lg:grid-cols-3" delay={0.15}>
-        <Card className="border-white/15 lg:col-span-2">
+      <AnimatedSection className="grid gap-4 lg:grid-cols-2" delay={0.15}>
+        <Card className="border-white/15">
           <CardHeader className="p-6 pb-3">
             <CardTitle className="flex items-center gap-2"><Activity className="h-4 w-4" /> Recent Activity</CardTitle>
-            <CardDescription>Last 15 updates across workflows.</CardDescription>
+            <CardDescription>Last 15 task updates</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 p-6 pt-1">
+          <CardContent className="space-y-2 p-6 pt-1 max-h-[500px] overflow-y-auto">
             {recentActivity.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border px-3 py-6 text-sm text-muted-foreground">
-                No activity yet. Move a task to capture timeline entries.
+                No activity yet.
               </p>
             ) : (
-              recentActivity.map((entry) => (
+              recentActivity.map((entry, i) => (
                 <div
-                  key={`${entry.taskId}-${entry.timestamp}`}
-                  className="rounded-xl border border-white/10 bg-muted/20 px-4 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-muted/30"
+                  key={`${entry.taskId}-${entry.timestamp}-${i}`}
+                  className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2"
                 >
-                  <div className="mb-1 flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium">{entry.taskTitle}</p>
-                    <Badge variant={entry.status === "complete" ? "success" : "info"}>{statusLabel(entry.status)}</Badge>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium truncate">{entry.taskTitle}</p>
+                    <Badge variant={entry.status === "complete" ? "success" : "info"} className="text-[10px] shrink-0">
+                      {statusLabel(entry.status)}
+                    </Badge>
                   </div>
-                  <p className="text-sm text-muted-foreground">{entry.action}</p>
-                  <p className="mt-1 text-xs text-muted-foreground/90">
-                    {entry.by} • {formatDateTime(entry.timestamp)}
+                  <p className="text-xs text-muted-foreground mt-0.5 truncate">{entry.action}</p>
+                  <p className="text-[10px] text-muted-foreground/70 mt-0.5">
+                    {entry.by} · {formatDateTime(entry.timestamp)}
                   </p>
                 </div>
               ))
@@ -215,66 +204,34 @@ const DashboardPage = async () => {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
-          <Card className="border-white/15">
-            <CardHeader className="p-6 pb-3">
-              <CardTitle className="flex items-center gap-2"><Sun className="h-4 w-4" /> Today&apos;s Weather</CardTitle>
-              <CardDescription>Live weather feed is managed by the agent.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 p-6 pt-1 text-sm text-muted-foreground">
-              <p className="text-foreground">Weather feed disconnected.</p>
-              <p>Connect a live weather source to populate this panel.</p>
-              <p>Last update: {agentStatus?.lastUpdate ? formatDateTime(agentStatus.lastUpdate) : "Not available"}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-white/15">
-            <CardHeader className="p-6 pb-3">
-              <CardTitle className="flex items-center gap-2"><Workflow className="h-4 w-4" /> Upcoming</CardTitle>
-              <CardDescription>Next 3 Todoist tasks due.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 p-6 pt-1 text-sm">
-              {upcomingTodoistTasks.length === 0 ? (
-                <p className="rounded-md border border-dashed border-border px-3 py-4 text-muted-foreground">
-                  No upcoming Todoist tasks in calendar.json.
-                </p>
-              ) : (
-                upcomingTodoistTasks.map((event) => (
-                  <div
-                    key={`${event.title}-${event.date}`}
-                    className="rounded-lg border border-white/10 bg-muted/20 px-3 py-2 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-muted/30"
-                  >
-                    <p className="font-medium">{event.title}</p>
-                    <p className="text-xs text-muted-foreground">Due {formatDateTime(`${event.date}T${event.time ?? "09:00"}:00`)}</p>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </AnimatedSection>
-
-      <AnimatedSection className="grid gap-4 lg:grid-cols-2" delay={0.2}>
         <Card className="border-white/15">
           <CardHeader className="p-6 pb-3">
-            <CardTitle className="flex items-center gap-2"><Layers3 className="h-4 w-4" /> Quick Stats</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Layers3 className="h-4 w-4" /> System Status</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3 p-6 pt-1 text-sm text-muted-foreground">
-            <p>Active tasks: <span className="font-medium text-foreground">{activeTasks}</span></p>
-            <p>In review: <span className="font-medium text-foreground">{counts.find((entry) => entry.id === "review")?.count ?? 0}</span></p>
-            <p>Backlog depth: <span className="font-medium text-foreground">{counts.find((entry) => entry.id === "not-started")?.count ?? 0}</span></p>
-          </CardContent>
-        </Card>
-        <Card className="border-white/15">
-          <CardHeader className="p-6 pb-3">
-            <CardTitle>What Astra is working on</CardTitle>
-            <CardDescription>Live agent workload snapshot from data/agent-status.json.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 p-6 pt-1 text-sm text-muted-foreground">
-            <p>Name: <span className="font-medium text-foreground">{agentStatus?.name ?? "Astra"}</span></p>
-            <p>Model: <span className="font-medium text-foreground">{agentStatus?.model ?? "Not configured"}</span></p>
-            <p>Current task: <span className="font-medium text-foreground">{agentStatus?.currentTask ?? "No active assignment"}</span></p>
-            <p>Last update: <span className="font-medium text-foreground">{agentStatus?.lastUpdate ? formatDateTime(agentStatus.lastUpdate) : "Not available"}</span></p>
+          <CardContent className="space-y-3 p-6 pt-1 text-sm">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Active</p>
+                <p className="text-lg font-semibold">{activeTasks}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Review</p>
+                <p className="text-lg font-semibold">{counts.find((e) => e.id === "review")?.count ?? 0}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Backlog</p>
+                <p className="text-lg font-semibold">{counts.find((e) => e.id === "not-started")?.count ?? 0}</p>
+              </div>
+              <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
+                <p className="text-xs text-muted-foreground">Database</p>
+                <p className="text-lg font-semibold text-emerald-400">SQLite</p>
+              </div>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
+              <p className="text-xs text-muted-foreground">Agent: {agentStatus?.name ?? "Astra"}</p>
+              <p className="text-sm font-medium">{agentStatus?.currentTask ?? "No active task"}</p>
+              <p className="text-xs text-muted-foreground mt-1">Model: {agentStatus?.model ?? "—"}</p>
+            </div>
           </CardContent>
         </Card>
       </AnimatedSection>

@@ -1,32 +1,47 @@
 import { NextResponse } from "next/server";
-import { readProjects, readTasks } from "@/lib/data";
+import { getAllProjects, getAllTasks } from "@/lib/db";
 
-export const GET = async (): Promise<NextResponse> => {
-  const [projects, tasks] = await Promise.all([readProjects(), readTasks()]);
+export async function GET() {
+  try {
+    const projects = getAllProjects();
+    const tasks = getAllTasks();
+    
+    const formatted = projects.map(p => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      owner: p.owner,
+      status: p.status,
+      completionCriteria: p.completion_criteria,
+      definitionOfDone: p.definition_of_done,
+      strategicRelevance: p.strategic_relevance,
+      revenueOrLeverage: p.revenue_or_leverage,
+      risks: p.risks,
+      createdAt: p.created_at,
+      updatedAt: p.updated_at,
+    }));
 
-  const enriched = projects.map((project) => {
-    const projectSlug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const projectTasks = tasks.filter((t) => t.project === projectSlug || t.project === project.id);
-    const statusCounts = {
-      "not-started": 0,
-      "in-progress": 0,
-      blocked: 0,
-      review: 0,
-      complete: 0
-    };
-    for (const t of projectTasks) {
-      if (t.status in statusCounts) {
-        statusCounts[t.status as keyof typeof statusCounts]++;
-      }
-    }
+    const formattedTasks = tasks.map(t => ({
+      id: t.id,
+      title: t.title,
+      description: t.description,
+      project: t.project,
+      owner: t.owner,
+      status: t.status,
+      priority: t.priority,
+      tags: t.tags,
+      notes: t.notes,
+      outputLocation: t.output_location,
+      completionCriteria: t.completion_criteria,
+      completionEvidence: t.completion_evidence,
+      createdAt: t.created_at,
+      updatedAt: t.updated_at,
+      createdBy: t.created_by,
+      activity: t.activity,
+    }));
 
-    return {
-      ...project,
-      taskCount: projectTasks.length,
-      statusCounts,
-      tasks: projectTasks
-    };
-  });
-
-  return NextResponse.json({ projects: enriched });
-};
+    return NextResponse.json({ projects: formatted, tasks: formattedTasks });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
+}

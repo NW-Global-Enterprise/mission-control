@@ -19,6 +19,7 @@ export type Task = {
   description: string;
   project: string;
   owner: "astra" | "tyler";
+  priority: "critical" | "high" | "medium" | "low";
   status: TaskStatus;
   tags: string[];
   notes: TaskNote[];
@@ -27,6 +28,7 @@ export type Task = {
   completionCriteria?: string;
   completionEvidence?: string;
   reviewInstructions?: string;
+  dueDate?: string;
   createdAt: string;
   updatedAt: string;
   createdBy: "astra" | "tyler";
