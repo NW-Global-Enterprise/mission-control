@@ -1,31 +1,50 @@
+"use client";
+
+export const dynamic = "force-dynamic";
+import { useQuery } from "convex/react";
+import { useEffect, useState } from "react";
 import { Activity, CheckCircle2, Clock3, Layers3, ListTodo, Sparkles, Wrench } from "lucide-react";
 import { AnimatedSection } from "@/components/dashboard/animated-section";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TASK_COLUMNS } from "@/lib/constants";
-import { getAllTasks } from "@/lib/db";
-import { readAgentStatus, readDirection } from "@/lib/data";
+import { api } from "@/convex/_generated/api";
+import { convexTaskToTask } from "@/lib/convex-helpers";
 import { formatDateTime, statusLabel } from "@/lib/utils";
-import type { TaskStatus } from "@/lib/types";
+import type { AgentStatus, DirectionState } from "@/lib/types";
 
-const DashboardPage = async () => {
-  const dbTasks = getAllTasks();
-  const tasks = dbTasks.map(t => ({
-    id: t.id, title: t.title, status: t.status as TaskStatus,
-    activity: t.activity,
-  }));
-  const agentStatus = await readAgentStatus();
-  const direction = await readDirection();
+export default function DashboardPage() {
+  const rawTasks = useQuery(api.tasks.list);
+  const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null);
+  const [direction, setDirection] = useState<DirectionState | null>(null);
+
+  useEffect(() => {
+    fetch("/api/agent-status").then((r) => r.ok ? r.json() : null).then(setAgentStatus).catch(() => {});
+    fetch("/api/direction").then((r) => r.ok ? r.json() : null).then(setDirection).catch(() => {});
+  }, []);
+
+  if (!rawTasks) {
+    return (
+      <div className="page-transition space-y-8 pb-8 lg:space-y-10">
+        <div className="animate-pulse text-muted-foreground py-20 text-center">Loading dashboard…</div>
+      </div>
+    );
+  }
+
+  const tasks = rawTasks.map((t) => {
+    const task = convexTaskToTask(t);
+    return { id: task.id, title: task.title, status: task.status, activity: task.activity };
+  });
 
   const counts = TASK_COLUMNS.map((column) => ({
     id: column.id,
     title: column.title,
-    count: tasks.filter((task) => task.status === column.id).length
+    count: tasks.filter((task) => task.status === column.id).length,
   }));
 
   const totalTasks = tasks.length;
-  const completedTasks = counts.find((entry) => entry.id === "complete")?.count ?? 0;
-  const activeTasks = counts.find((entry) => entry.id === "in-progress")?.count ?? 0;
+  const completedTasks = counts.find((e) => e.id === "complete")?.count ?? 0;
+  const activeTasks = counts.find((e) => e.id === "in-progress")?.count ?? 0;
 
   const recentActivity = tasks
     .flatMap((task) =>
@@ -33,7 +52,7 @@ const DashboardPage = async () => {
         ...entry,
         taskTitle: task.title,
         taskId: task.id,
-        status: task.status
+        status: task.status,
       }))
     )
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
@@ -50,7 +69,7 @@ const DashboardPage = async () => {
                 Mission Control
               </Badge>
               <Badge className="border-white/15 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.08em] text-foreground/90">
-                Live · SQLite
+                Live · Convex
               </Badge>
             </div>
             <div className="space-y-2">
@@ -224,7 +243,7 @@ const DashboardPage = async () => {
               </div>
               <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
                 <p className="text-xs text-muted-foreground">Database</p>
-                <p className="text-lg font-semibold text-emerald-400">SQLite</p>
+                <p className="text-lg font-semibold text-emerald-400">Convex</p>
               </div>
             </div>
             <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
@@ -237,6 +256,4 @@ const DashboardPage = async () => {
       </AnimatedSection>
     </div>
   );
-};
-
-export default DashboardPage;
+}

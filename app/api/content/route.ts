@@ -1,53 +1,21 @@
 import { NextResponse } from "next/server";
-import { getAllContent, createContent, updateContentStage } from "@/lib/db";
-import crypto from "node:crypto";
+import { getConvexClient } from "@/lib/convex-server";
+import { api } from "@/convex/_generated/api";
 
 export async function GET() {
   try {
-    const items = getAllContent();
-    const formatted = items.map(c => ({
-      id: c.id,
+    const client = getConvexClient();
+    const items = await client.query(api.content.list);
+    const formatted = items.map((c) => ({
+      id: c.contentId,
       title: c.title,
       body: c.body,
       platform: c.platform,
       stage: c.stage,
-      createdAt: c.created_at,
-      updatedAt: c.updated_at,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
     }));
     return NextResponse.json({ items: formatted });
-  } catch (err) {
-    return NextResponse.json({ error: String(err) }, { status: 500 });
-  }
-}
-
-export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const now = new Date().toISOString();
-    const item = {
-      id: body.id || crypto.randomUUID(),
-      title: body.title || "",
-      body: body.body || "",
-      platform: body.platform || "X",
-      stage: body.stage || "idea",
-      created_at: now,
-      updated_at: now,
-    };
-    createContent(item);
-    return NextResponse.json({ ok: true, item }, { status: 201 });
-  } catch (err) {
-    return NextResponse.json({ error: String(err) }, { status: 500 });
-  }
-}
-
-export async function PATCH(request: Request) {
-  try {
-    const body = await request.json();
-    if (!body.id || !body.stage) {
-      return NextResponse.json({ error: "Missing id or stage" }, { status: 400 });
-    }
-    updateContentStage(body.id, body.stage);
-    return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
