@@ -1,16 +1,23 @@
-import { CalendarView } from "@/app/calendar/calendar-view";
-import { getAllCalendarEvents } from "@/lib/db";
+"use client";
 
-const CalendarPage = async () => {
-  const dbEvents = getAllCalendarEvents();
-  const events = dbEvents.map(e => ({
-    date: e.date,
-    time: e.time ?? undefined,
-    title: e.title,
-    type: e.type as "cron" | "task" | "event",
-    recurring: e.recurring,
-    source: e.source ?? undefined,
-  }));
+export const dynamic = "force-dynamic";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { CalendarView } from "@/app/calendar/calendar-view";
+import { convexCalendarToEvent } from "@/lib/convex-helpers";
+
+export default function CalendarPage() {
+  const rawEvents = useQuery(api.calendar.list);
+
+  if (!rawEvents) {
+    return (
+      <div className="space-y-5 page-transition">
+        <div className="animate-pulse text-muted-foreground py-20 text-center">Loading calendar…</div>
+      </div>
+    );
+  }
+
+  const events = rawEvents.map(convexCalendarToEvent);
 
   return (
     <div className="space-y-5 page-transition">
@@ -21,6 +28,4 @@ const CalendarPage = async () => {
       <CalendarView events={events} />
     </div>
   );
-};
-
-export default CalendarPage;
+}

@@ -1,47 +1,41 @@
+"use client";
+
+export const dynamic = "force-dynamic";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import { KanbanBoard } from "@/app/kanban/kanban-board";
-import { getAllTasks } from "@/lib/db";
-import type { Task, TaskStatus } from "@/lib/types";
+import { convexTaskToTask } from "@/lib/convex-helpers";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 
-type KanbanPageProps = {
-  searchParams?: Promise<{ task?: string | string[] }>;
-};
+function KanbanContent() {
+  const searchParams = useSearchParams();
+  const focusTaskId = searchParams.get("task") ?? undefined;
+  const rawTasks = useQuery(api.tasks.list);
 
-const KanbanPage = async ({ searchParams }: KanbanPageProps) => {
-  const dbTasks = getAllTasks();
-  const tasks: Task[] = dbTasks.map(t => ({
-    id: t.id,
-    title: t.title,
-    description: t.description,
-    project: t.project,
-    owner: t.owner as "astra" | "tyler",
-    status: t.status as TaskStatus,
-    priority: (t.priority || "medium") as Task["priority"],
-    tags: t.tags,
-    notes: t.notes.map(n => ({ id: n.id, body: n.body, by: n.by as "astra" | "tyler", timestamp: n.timestamp })),
-    outputLocation: t.output_location || undefined,
-    reviewers: t.reviewers,
-    completionCriteria: t.completion_criteria || undefined,
-    completionEvidence: t.completion_evidence || undefined,
-    reviewInstructions: t.review_instructions || undefined,
-    createdAt: t.created_at,
-    updatedAt: t.updated_at,
-    createdBy: t.created_by as "astra" | "tyler",
-    activity: t.activity,
-  }));
-  
-  const params = searchParams ? await searchParams : undefined;
-  const rawTask = params?.task;
-  const focusTaskId = Array.isArray(rawTask) ? rawTask[0] : rawTask;
+  if (!rawTasks) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="animate-pulse text-muted-foreground">Loading tasks…</div>
+      </div>
+    );
+  }
 
+  const tasks = rawTasks.map(convexTaskToTask);
+
+  return <KanbanBoard initialTasks={tasks} focusTaskId={focusTaskId} />;
+}
+
+export default function KanbanPage() {
   return (
     <div className="space-y-5">
       <section className="space-y-1">
         <h2 className="text-2xl font-semibold tracking-tight">Kanban</h2>
         <p className="text-sm text-muted-foreground">Drag tasks between stages. Click any card for full context.</p>
       </section>
-      <KanbanBoard initialTasks={tasks} focusTaskId={focusTaskId} />
+      <Suspense fallback={<div className="animate-pulse text-muted-foreground py-20 text-center">Loading…</div>}>
+        <KanbanContent />
+      </Suspense>
     </div>
   );
-};
-
-export default KanbanPage;
+}

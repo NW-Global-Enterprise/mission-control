@@ -1,13 +1,32 @@
 {
   "goal": 40000,
-  "current": 0,
-  "currency": "USD",
-  "sources": [],
-  "milestones": [
-    {"amount": 5000, "label": "First $5K", "achieved": false, "date": null},
-    {"amount": 10000, "label": "10% of goal", "achieved": false, "date": null},
-    {"amount": 20000, "label": "Halfway to Mac Studio #1", "achieved": false, "date": null},
-    {"amount": 40000, "label": "Mac Studios secured", "achieved": false, "date": null}
-  ],
-  "lastUpdated": "2026-02-18T02:20:00.000Z"
+  "currentRevenue": 0,
+  "ytdRevenue": 0,
+  "projectsDelivered": 0,
+  "pipeline": {
+    "leads": 0,
+    "inProgress": 0,
+    "completed": 0
+  },
+  "serviceTypes": [
+    {
+      "name": "Landing Pages",
+      "minPrice": 300,
+      "maxPrice": 600,
+      "count": 0
+    },
+    {
+      "name": "Discord Bots",
+      "minPrice": 150,
+      "maxPrice": 400,
+      "count": 0
+    },
+    {
+      "name": "AI Consulting",
+      "minPrice": 150,
+      "maxPrice": 300,
+      "count": 0,
+      "hourly": true
+    }
+  ]
 }

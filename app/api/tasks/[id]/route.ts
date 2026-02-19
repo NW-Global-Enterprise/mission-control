@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { deleteTask, readTasks, updateTaskDetails, updateTaskStatus } from "@/lib/data";
+import { getConvexClient } from "@/lib/convex-server";
+import { api } from "@/convex/_generated/api";
 import { TASK_COLUMNS } from "@/lib/constants";
 import type { TaskStatus } from "@/lib/types";
 
@@ -14,14 +15,14 @@ type TaskPatchBody = {
 
 export const GET = async (_request: Request, { params }: { params: Promise<{ id: string }> }): Promise<NextResponse> => {
   const { id } = await params;
-  const tasks = await readTasks();
-  const task = tasks.find((entry) => entry.id === id);
-
-  if (!task) {
-    return NextResponse.json({ error: "task not found" }, { status: 404 });
+  try {
+    const client = getConvexClient();
+    const task = await client.query(api.tasks.getById, { taskId: id });
+    if (!task) return NextResponse.json({ error: "task not found" }, { status: 404 });
+    return NextResponse.json({ task });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
   }
-
-  return NextResponse.json({ task });
 };
 
 export const PATCH = async (
@@ -31,40 +32,40 @@ export const PATCH = async (
   const { id } = await params;
   const body = (await request.json()) as TaskPatchBody;
 
-  if (body.status) {
-    if (!allowedStatuses.has(body.status)) {
-      return NextResponse.json({ error: "invalid status" }, { status: 400 });
+  try {
+    const client = getConvexClient();
+    const existing = await client.query(api.tasks.getById, { taskId: id });
+    if (!existing) return NextResponse.json({ error: "task not found" }, { status: 404 });
+
+    if (body.status) {
+      if (!allowedStatuses.has(body.status)) {
+        return NextResponse.json({ error: "invalid status" }, { status: 400 });
+      }
+      const activity = [
+        ...existing.activity,
+        { timestamp: new Date().toISOString(), action: `Status → ${body.status}`, by: body.by || "tyler" },
+      ];
+      await client.mutation(api.tasks.update, { taskId: id, status: body.status, activity });
+      return NextResponse.json({ ok: true });
     }
 
-    const task = await updateTaskStatus(id, body.status);
-
-    if (!task) {
-      return NextResponse.json({ error: "task not found" }, { status: 404 });
+    if (typeof body.description === "string" || typeof body.note === "string") {
+      const updates: Record<string, unknown> = { taskId: id };
+      if (typeof body.description === "string") updates.description = body.description;
+      if (typeof body.note === "string") {
+        updates.notes = [
+          ...existing.notes,
+          { id: crypto.randomUUID(), body: body.note, by: body.by || "tyler", timestamp: new Date().toISOString() },
+        ];
+      }
+      await client.mutation(api.tasks.update, updates as { taskId: string; [key: string]: unknown });
+      return NextResponse.json({ ok: true });
     }
 
-    return NextResponse.json({ task });
+    return NextResponse.json({ error: "invalid patch payload" }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
   }
-
-  if (typeof body.description === "string" || typeof body.note === "string") {
-    if (typeof body.description === "string" && body.description.trim().length === 0) {
-      return NextResponse.json({ error: "description cannot be empty" }, { status: 400 });
-    }
-
-    const task = await updateTaskDetails({
-      taskId: id,
-      description: body.description,
-      note: body.note,
-      by: body.by
-    });
-
-    if (!task) {
-      return NextResponse.json({ error: "task not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({ task });
-  }
-
-  return NextResponse.json({ error: "invalid patch payload" }, { status: 400 });
 };
 
 export const DELETE = async (
@@ -72,11 +73,11 @@ export const DELETE = async (
   { params }: { params: Promise<{ id: string }> }
 ): Promise<NextResponse> => {
   const { id } = await params;
-  const deleted = await deleteTask(id);
-
-  if (!deleted) {
-    return NextResponse.json({ error: "task not found" }, { status: 404 });
+  try {
+    const client = getConvexClient();
+    await client.mutation(api.tasks.remove, { taskId: id });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    return NextResponse.json({ error: String(err) }, { status: 500 });
   }
-
-  return NextResponse.json({ success: true });
 };
