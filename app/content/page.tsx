@@ -1,17 +1,23 @@
-import { getAllContent } from "@/lib/db";
+"use client";
+
+export const dynamic = "force-dynamic";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import { ContentPipeline } from "./content-pipeline";
+import { convexContentToItem } from "@/lib/convex-helpers";
 
 export default function ContentPage() {
-  const items = getAllContent();
-  const formatted = items.map(c => ({
-    id: c.id,
-    title: c.title,
-    body: c.body,
-    platform: c.platform as "X" | "Reddit" | "Blog",
-    stage: c.stage as "idea" | "draft" | "review" | "approved" | "posted",
-    createdAt: c.created_at,
-    updatedAt: c.updated_at,
-  }));
+  const rawItems = useQuery(api.content.list);
+
+  if (!rawItems) {
+    return (
+      <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-8">
+        <div className="animate-pulse text-muted-foreground py-20 text-center">Loading content…</div>
+      </main>
+    );
+  }
+
+  const items = rawItems.map(convexContentToItem);
 
   return (
     <main className="mx-auto max-w-[1400px] space-y-6 px-4 py-6 lg:px-8">
@@ -19,7 +25,7 @@ export default function ContentPage() {
         <h2 className="font-display text-2xl font-semibold tracking-tight">Content Pipeline</h2>
         <p className="text-sm text-muted-foreground">Draft → Review → Approved → Posted</p>
       </div>
-      <ContentPipeline initialItems={formatted} />
+      <ContentPipeline initialItems={items} />
     </main>
   );
 }

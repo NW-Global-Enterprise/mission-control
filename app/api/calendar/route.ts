@@ -1,34 +1,23 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
+import { getConvexClient } from "@/lib/convex-server";
+import { api } from "@/convex/_generated/api";
 
-const calendarPath = path.join(process.cwd(), "data", "calendar.json");
-
-type CalendarEvent = {
-  id: string;
-  title: string;
-  time: string;
-  type: "cron" | "task" | "milestone";
-  recurring?: boolean;
-};
-
-type CalendarPayload = {
-  events: CalendarEvent[];
-};
-
-const readCalendar = async (): Promise<CalendarPayload | null> => {
+export async function GET() {
   try {
-    const file = await fs.readFile(calendarPath, "utf-8");
-    return JSON.parse(file) as CalendarPayload;
-  } catch {
-    return null;
+    const client = getConvexClient();
+    const events = await client.query(api.calendar.list);
+    return NextResponse.json({
+      events: events.map((e) => ({
+        id: e.eventId,
+        date: e.date,
+        time: e.time,
+        title: e.title,
+        type: e.type,
+        recurring: e.recurring,
+        source: e.source,
+      })),
+    });
+  } catch (err) {
+    return NextResponse.json({ events: [], error: String(err) }, { status: 200 });
   }
-};
-
-export const GET = async (): Promise<NextResponse> => {
-  const data = await readCalendar();
-  if (!data) {
-    return NextResponse.json({ events: [] });
-  }
-  return NextResponse.json(data);
-};
+}
