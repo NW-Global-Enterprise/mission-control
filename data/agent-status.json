@@ -3,9 +3,9 @@
     "astra-main": {
       "name": "Astra (Main)",
       "status": "active",
-      "currentTask": "Implementing root-cause fixes",
+      "currentTask": "Fixing all broken connections in MC — SQLite, API, sync, agent-status updates",
       "sessionType": "conversation",
-      "lastUpdate": "2026-02-18T23:31:00.000Z",
+      "lastUpdate": "2026-02-19T04:10:00.000Z",
       "model": "anthropic/claude-opus-4-6"
     },
     "astra-worker": {
@@ -13,21 +13,21 @@
       "status": "idle",
       "currentTask": null,
       "sessionType": "cron",
-      "lastUpdate": "2026-02-19T03:30:00.000Z",
+      "lastUpdate": "2026-02-19T03:50:00.000Z",
       "model": "zai/glm-5",
-      "note": "kanban-worker cron. Completed: t-139 (Content Pipeline automation), t-140 (Real-time API routes)."
+      "note": "kanban-worker cron, every 30min. Last completed t-139 through t-142."
     }
   },
   "coordination": {
-    "doNotDuplicate": ["t-137"],
+    "doNotDuplicate": [],
     "buildState": "mission-control-app/data/build-state.json",
-    "lastCompletedTasks": ["t-133", "t-134", "t-135", "t-136", "t-138", "t-139", "t-140"]
+    "lastCompletedTasks": ["t-133", "t-134", "t-135", "t-136", "t-138", "t-139", "t-140", "t-141", "t-142"]
   },
   "todayStats": {
-    "tasksCompleted": 7,
-    "subAgentsSpawned": 1,
+    "tasksCompleted": 9,
+    "subAgentsSpawned": 2,
     "codexBuilds": 1,
-    "cronRunsOk": 4,
+    "cronRunsOk": 6,
     "cronRunsFailed": 0
   }
 }
