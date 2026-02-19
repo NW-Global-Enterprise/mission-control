@@ -1,14 +1,19 @@
 {
   "events": [
-    { "date": "2026-02-16", "time": "08:00", "title": "Morning Brief", "type": "cron", "recurring": true },
-    { "date": "2026-02-16", "time": "14:00", "title": "Afternoon Research", "type": "cron", "recurring": true },
-    { "date": "2026-02-16", "time": "23:00", "title": "Nightly Autonomous Work", "type": "cron", "recurring": true },
-    { "date": "2026-02-17", "time": "08:00", "title": "Morning Brief", "type": "cron", "recurring": true },
-    { "date": "2026-02-17", "time": "14:00", "title": "Afternoon Research", "type": "cron", "recurring": true },
-    { "date": "2026-02-17", "time": "23:00", "title": "Nightly Autonomous Work", "type": "cron", "recurring": true },
-    { "date": "2026-02-17", "title": "Review service offer drafts", "type": "task" },
-    { "date": "2026-02-17", "title": "Post on r/forhire", "type": "task" },
-    { "date": "2026-02-18", "title": "Onboard Codex agent", "type": "task" },
-    { "date": "2026-02-20", "time": "10:30", "title": "Weekly operator sync", "type": "event" }
+    { "date": "2026-02-18", "time": "08:00", "title": "Morning Brief", "type": "cron", "recurring": true, "source": "cron: morning-brief" },
+    { "date": "2026-02-18", "time": "14:00", "title": "Afternoon Research", "type": "cron", "recurring": true, "source": "cron: afternoon-research" },
+    { "date": "2026-02-18", "time": "23:00", "title": "Nightly Autonomous Work", "type": "cron", "recurring": true, "source": "cron: nightly-autonomous-work" },
+    { "date": "2026-02-19", "time": "08:00", "title": "Morning Brief", "type": "cron", "recurring": true, "source": "cron: morning-brief" },
+    { "date": "2026-02-19", "time": "14:00", "title": "Afternoon Research", "type": "cron", "recurring": true, "source": "cron: afternoon-research" },
+    { "date": "2026-02-19", "time": "23:00", "title": "Nightly Autonomous Work", "type": "cron", "recurring": true, "source": "cron: nightly-autonomous-work" },
+    { "date": "2026-02-20", "time": "08:00", "title": "Morning Brief", "type": "cron", "recurring": true, "source": "cron: morning-brief" },
+    { "date": "2026-02-20", "time": "14:00", "title": "Afternoon Research", "type": "cron", "recurring": true, "source": "cron: afternoon-research" },
+    { "date": "2026-02-20", "time": "23:00", "title": "Nightly Autonomous Work", "type": "cron", "recurring": true, "source": "cron: nightly-autonomous-work" },
+    { "date": "2026-02-18", "title": "Tyler review: outreach post draft", "type": "task", "source": "task: t-125" },
+    { "date": "2026-02-18", "title": "Tyler review: PM2 startup command", "type": "task", "source": "task: t-110" },
+    { "date": "2026-02-18", "title": "Portfolio index deployed", "type": "event", "source": "milestone" },
+    { "date": "2026-02-18", "title": "Skills upgrade complete (17 skills)", "type": "event", "source": "milestone" },
+    { "date": "2026-02-17", "title": "Pixel office deployed to GitHub Pages", "type": "event", "source": "milestone" },
+    { "date": "2026-02-17", "title": "MC kanban upgraded to doctrine spec", "type": "event", "source": "milestone" }
   ]
 }

@@ -5,6 +5,10 @@ type CreateTaskRequest = {
   title?: string;
   description?: string;
   tags?: string[];
+  project?: string;
+  owner?: "astra" | "tyler";
+  outputLocation?: string;
+  reviewers?: string[];
   createdBy?: "astra" | "tyler";
 };
 
@@ -30,6 +34,10 @@ export const POST = async (request: Request): Promise<NextResponse> => {
     title,
     description,
     tags,
+    project: body.project,
+    owner: body.owner,
+    outputLocation: body.outputLocation,
+    reviewers: body.reviewers,
     createdBy: body.createdBy
   });
 

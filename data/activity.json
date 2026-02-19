@@ -1,0 +1,39 @@
+{
+  "events": [
+    {
+      "id": "evt-001",
+      "timestamp": "2026-02-18T20:00:00.000Z",
+      "action": "Morning brief delivered to #daily-briefs",
+      "by": "astra",
+      "type": "cron"
+    },
+    {
+      "id": "evt-002",
+      "timestamp": "2026-02-18T21:00:00.000Z",
+      "action": "Afternoon research cron completed",
+      "by": "astra",
+      "type": "cron"
+    },
+    {
+      "id": "evt-003",
+      "timestamp": "2026-02-18T22:09:00.000Z",
+      "action": "MC upgraded: Memory, Calendar, Content pages built by Codex",
+      "by": "codex",
+      "type": "build"
+    },
+    {
+      "id": "evt-004",
+      "timestamp": "2026-02-18T22:15:00.000Z",
+      "action": "X intelligence sweep cron created (9 PM MST daily)",
+      "by": "astra",
+      "type": "cron"
+    },
+    {
+      "id": "evt-005",
+      "timestamp": "2026-02-18T22:20:00.000Z",
+      "action": "Activity feed and Team pages built",
+      "by": "astra",
+      "type": "build"
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 export const TASK_COLUMNS = [
-  { id: "backlog", title: "Backlog" },
+  { id: "not-started", title: "Not Started" },
   { id: "in-progress", title: "In Progress" },
+  { id: "blocked", title: "Blocked" },
   { id: "review", title: "Review" },
-  { id: "done", title: "Done" }
+  { id: "complete", title: "Complete" }
 ] as const;
 
 export const APPROVAL_TYPES = ["tweet", "post", "pr", "content"] as const;

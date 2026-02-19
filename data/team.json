@@ -1,0 +1,30 @@
+{
+  "members": [
+    {
+      "id": "astra",
+      "name": "Astra",
+      "role": "AI Operator — Chief of Staff",
+      "emoji": "⭐",
+      "status": "online",
+      "model": "claude-opus-4-6",
+      "capabilities": ["task execution", "research", "content", "automation", "coding oversight"]
+    },
+    {
+      "id": "tyler",
+      "name": "Tyler",
+      "role": "Founder & Operator",
+      "emoji": "👑",
+      "status": "online",
+      "capabilities": ["strategy", "approval authority", "client relations", "architecture"]
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "role": "Coding Agent",
+      "emoji": "🧩",
+      "status": "idle",
+      "model": "gpt-5.3-codex",
+      "capabilities": ["frontend builds", "API routes", "full-stack development", "refactoring"]
+    }
+  ]
+}

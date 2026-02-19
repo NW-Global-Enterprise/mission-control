@@ -40,7 +40,7 @@ const BrainPage = async ({ searchParams }: BrainPageProps) => {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-      <Card className="h-[calc(100vh-170px)] overflow-hidden transition-all duration-200 hover:border-primary/40">
+      <Card className="h-[calc(100vh-170px)] overflow-hidden">
         <CardHeader className="pb-3">
           <CardTitle>Second Brain</CardTitle>
           <CardDescription>Browse notes from ../memory/</CardDescription>
@@ -50,7 +50,7 @@ const BrainPage = async ({ searchParams }: BrainPageProps) => {
         </CardContent>
       </Card>
 
-      <Card className="h-[calc(100vh-170px)] overflow-hidden transition-all duration-200 hover:border-primary/40">
+      <Card className="h-[calc(100vh-170px)] overflow-hidden">
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div>

@@ -1,0 +1,31 @@
+{
+  "items": [
+    {
+      "id": "content-001",
+      "title": "How we shipped Mission Control in one week",
+      "body": "Break down the stack choices, dark theme system, and rapid feedback loop that let us ship an operations dashboard fast.",
+      "platform": "Blog",
+      "stage": "draft",
+      "createdAt": "2026-02-17T15:30:00.000Z",
+      "updatedAt": "2026-02-18T08:15:00.000Z"
+    },
+    {
+      "id": "content-002",
+      "title": "Daily AI operator workflow thread",
+      "body": "Short thread format: morning planning, execution blocks, and evening review. Include metrics screenshot from dashboard.",
+      "platform": "X",
+      "stage": "review",
+      "createdAt": "2026-02-18T10:20:00.000Z",
+      "updatedAt": "2026-02-18T12:00:00.000Z"
+    },
+    {
+      "id": "content-003",
+      "title": "Offer post for r/slavelabour",
+      "body": "Pitch landing page builds with clear deliverables, revision scope, turnaround time, and portfolio links.",
+      "platform": "Reddit",
+      "stage": "idea",
+      "createdAt": "2026-02-18T13:10:00.000Z",
+      "updatedAt": "2026-02-18T13:10:00.000Z"
+    }
+  ]
+}

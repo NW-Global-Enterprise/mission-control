@@ -1,0 +1,59 @@
+{
+  "projects": [
+    {
+      "id": "proj-mc",
+      "name": "Mission Control",
+      "description": "The company operating system and single source of truth. Web dashboard showing tasks, projects, calendar, approvals, and brain docs. Must be portfolio-worthy quality.",
+      "owner": "astra",
+      "status": "active",
+      "completionCriteria": "MC is publicly deployed, portfolio-ready, used daily by all agents, and can be shown to clients as proof of our capabilities.",
+      "definitionOfDone": "1) All pages functional and polished. 2) Kanban drives all agent work. 3) Projects tab shows all projects with tasks. 4) Calendar reflects real scheduled events. 5) Deployed publicly (Vercel or similar). 6) Process supervision so it stays up 24/7.",
+      "strategicRelevance": "Core infrastructure. Every other project depends on MC for visibility and coordination. Also serves as portfolio piece proving we can build production web apps.",
+      "revenueOrLeverage": "Portfolio piece for selling web development services. Demonstrates full-stack capability.",
+      "risks": ["Dev server dies on restart without PM2/launchd", "Tyler needs to auth Vercel for public deploy"],
+      "createdAt": "2026-02-17T00:00:00.000Z",
+      "updatedAt": "2026-02-18T13:28:00.000Z"
+    },
+    {
+      "id": "proj-portfolio",
+      "name": "Portfolio & Demos",
+      "description": "Public-facing portfolio demos that prove our capability to clients. Pixel office, landing page demos, and any future showcases.",
+      "owner": "astra",
+      "status": "active",
+      "completionCriteria": "3+ live portfolio pieces publicly accessible, each demonstrating a different skill (web app, animation, landing page).",
+      "definitionOfDone": "1) Pixel office deployed and polished. 2) FlowOps landing demo deployed. 3) MC deployed publicly. 4) Portfolio index page linking all demos.",
+      "strategicRelevance": "Can't sell services without proof. Portfolio is the bridge between 'we can do this' and 'here's proof we did this.'",
+      "revenueOrLeverage": "Direct enabler of first paid gigs. Every demo = a sales tool.",
+      "risks": ["Need more variety beyond pixel office", "No testimonials yet"],
+      "createdAt": "2026-02-18T00:00:00.000Z",
+      "updatedAt": "2026-02-18T13:28:00.000Z"
+    },
+    {
+      "id": "proj-revenue",
+      "name": "Revenue Generation",
+      "description": "Path to $40K. Landing page gigs, Discord bot commissions, and eventually AI consulting. Start on r/slavelabour and freelance platforms.",
+      "owner": "astra",
+      "status": "active",
+      "completionCriteria": "$40,000 net profit earned to purchase two Mac Studios.",
+      "definitionOfDone": "Two Mac Studios purchased and operational for local model inference.",
+      "strategicRelevance": "THE north star. Everything else exists to serve this goal.",
+      "revenueOrLeverage": "Direct revenue. $300-600/landing page, $150-400/bot, scale to $150-300/hr consulting after track record.",
+      "risks": ["Pre-revenue, no portfolio yet", "Need testimonials to charge premium", "Market is competitive"],
+      "createdAt": "2026-02-18T00:00:00.000Z",
+      "updatedAt": "2026-02-18T13:28:00.000Z"
+    },
+    {
+      "id": "proj-tyler-support",
+      "name": "Tyler Support",
+      "description": "Proactive resources and tools for Tyler's daily life: electrical apprenticeship study tools, date planning, scheduling, reminders.",
+      "owner": "astra",
+      "status": "active",
+      "completionCriteria": "Tyler actively uses the tools built and they save him time/effort. He doesn't have to ask for things I should anticipate.",
+      "definitionOfDone": "1) Study quiz system working (CLI + web). 2) Class schedule tracked. 3) Date ideas curated. 4) Reminders automated. 5) Tyler says these are useful.",
+      "strategicRelevance": "Tyler is the founder. His productivity and satisfaction directly determines everything else.",
+      "revenueOrLeverage": "Indirect — keeps Tyler effective and demonstrates AI assistant value.",
+      "createdAt": "2026-02-18T00:00:00.000Z",
+      "updatedAt": "2026-02-18T13:28:00.000Z"
+    }
+  ]
+}

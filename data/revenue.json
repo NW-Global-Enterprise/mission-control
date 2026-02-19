@@ -1,0 +1,13 @@
+{
+  "goal": 40000,
+  "current": 0,
+  "currency": "USD",
+  "sources": [],
+  "milestones": [
+    {"amount": 5000, "label": "First $5K", "achieved": false, "date": null},
+    {"amount": 10000, "label": "10% of goal", "achieved": false, "date": null},
+    {"amount": 20000, "label": "Halfway to Mac Studio #1", "achieved": false, "date": null},
+    {"amount": 40000, "label": "Mac Studios secured", "achieved": false, "date": null}
+  ],
+  "lastUpdated": "2026-02-18T02:20:00.000Z"
+}

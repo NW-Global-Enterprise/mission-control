@@ -1,0 +1,18 @@
+{
+  "lastUpdated": "2026-02-18T23:30:00.000Z",
+  "activeBuilds": {
+    "t-137": {
+      "task": "MC Premium UI polish pass",
+      "owner": "astra",
+      "progress": "Dashboard and kanban layout fixed. Calendar cleaned. Need page-by-page animation/hover/loading/empty state polish for: memory, content, activity, team, projects, settings pages.",
+      "filesModified": [
+        "app/page.tsx",
+        "app/kanban/kanban-board.tsx",
+        "app/calendar/calendar-view.tsx"
+      ],
+      "nextStep": "Add hover effects, loading skeletons, and empty states to memory page, then content page",
+      "blockers": []
+    }
+  },
+  "completedToday": ["t-133", "t-134", "t-135", "t-136", "t-138"]
+}

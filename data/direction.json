@@ -1,0 +1,45 @@
+{
+  "currentPriorities": [
+    "Get Mission Control to portfolio-worthy quality",
+    "Build and deploy portfolio index page",
+    "Land first paid gig via r/slavelabour",
+    "Encode all doctrine into skills and docs"
+  ],
+  "activeObjectives": [
+    {
+      "name": "$40K Revenue Goal",
+      "status": "Pre-revenue",
+      "detail": "Path: landing pages ($300-600) \u2192 Discord bots ($150-400) \u2192 AI consulting (after track record)"
+    },
+    {
+      "name": "Portfolio Ready",
+      "status": "In Progress",
+      "detail": "Pixel office live. MC and landing demo need public deploy. Portfolio index page in progress."
+    }
+  ],
+  "revenueInitiatives": [
+    {
+      "name": "Landing Page Gigs",
+      "status": "Preparing outreach",
+      "platform": "r/slavelabour",
+      "priceRange": "$150-300"
+    }
+  ],
+  "pendingDecisions": [
+    "Tyler needs to auth Vercel for MC public deploy",
+    "Tyler to review and approve first outreach post"
+  ],
+  "recentWins": [
+    "Portfolio index page live at clawdnw.github.io/portfolio/",
+    "PM2 process supervision for MC (auto-restart on crash)",
+    "Pixel office deployed to GitHub Pages",
+    "MC kanban upgraded to doctrine spec (5 columns, owner/project/evidence)",
+    "17 skills built and upgraded to OpenAI standard",
+    "Full doctrine encoded into skills and docs"
+  ],
+  "knownRisks": [
+    "No revenue yet \u2014 all capability, no proof of sales",
+    "MC dev server dies on restart (need PM2)",
+    "No testimonials for premium pricing"
+  ]
+}

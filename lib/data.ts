@@ -2,6 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { BRAIN_FOLDERS } from "@/lib/constants";
 import type {
+  ActivityEvent,
+  ActivityPayload,
   AgentStatus,
   ApprovalItem,
   ApprovalPayload,
@@ -10,11 +12,16 @@ import type {
   BrainNode,
   CalendarEvent,
   CalendarPayload,
+  DirectionState,
+  Project,
+  ProjectPayload,
   SearchResult,
   Task,
   TaskNote,
   TaskPayload,
-  TaskStatus
+  TaskStatus,
+  TeamMember,
+  TeamPayload
 } from "@/lib/types";
 
 const dataDir = path.join(process.cwd(), "data");
@@ -22,15 +29,21 @@ const tasksFilePath = path.join(dataDir, "tasks.json");
 const approvalsFilePath = path.join(dataDir, "approvals.json");
 const agentStatusFilePath = path.join(dataDir, "agent-status.json");
 const calendarFilePath = path.join(dataDir, "calendar.json");
+const projectsFilePath = path.join(dataDir, "projects.json");
+const directionFilePath = path.join(dataDir, "direction.json");
+const activityFilePath = path.join(dataDir, "activity.json");
+const teamFilePath = path.join(dataDir, "team.json");
 const defaultBrainDir = path.resolve(process.cwd(), "../memory");
 
 const ensureDataDir = async (): Promise<void> => {
   await fs.mkdir(dataDir, { recursive: true });
 };
 
-const normalizeTask = (task: Omit<Task, "notes"> & { notes?: TaskNote[] }): Task => ({
+const normalizeTask = (task: Omit<Task, "notes"> & { notes?: TaskNote[]; project?: string; owner?: string }): Task => ({
   ...task,
-  notes: Array.isArray(task.notes) ? task.notes : []
+  notes: Array.isArray(task.notes) ? task.notes : [],
+  project: task.project || "general",
+  owner: (task.owner as Task["owner"]) || "astra"
 });
 
 export const readTasks = async (): Promise<Task[]> => {
@@ -72,6 +85,42 @@ export const readCalendarEvents = async (): Promise<CalendarEvent[]> => {
   } catch {
     return [];
   }
+};
+
+export const readDirection = async (): Promise<DirectionState | null> => {
+  try {
+    const file = await fs.readFile(directionFilePath, "utf-8");
+    return JSON.parse(file) as DirectionState;
+  } catch {
+    return null;
+  }
+};
+
+export const readProjects = async (): Promise<Project[]> => {
+  try {
+    const file = await fs.readFile(projectsFilePath, "utf-8");
+    const parsed = JSON.parse(file) as ProjectPayload;
+    return Array.isArray(parsed.projects) ? parsed.projects : [];
+  } catch {
+    return [];
+  }
+};
+
+export const writeProjects = async (projects: Project[]): Promise<void> => {
+  await ensureDataDir();
+  await fs.writeFile(projectsFilePath, JSON.stringify({ projects }, null, 2), "utf-8");
+};
+
+export const readProjectWithTasks = async (projectId: string): Promise<{ project: Project; tasks: Task[] } | null> => {
+  const projects = await readProjects();
+  const project = projects.find((p) => p.id === projectId);
+  if (!project) return null;
+
+  const tasks = await readTasks();
+  const projectName = project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const projectTasks = tasks.filter((t) => t.project === projectName || t.project === project.id);
+
+  return { project, tasks: projectTasks };
 };
 
 const getBrainDir = (): string => process.env.BRAIN_DIR ?? defaultBrainDir;
@@ -273,6 +322,10 @@ export const createTask = async (payload: {
   title: string;
   description: string;
   tags: string[];
+  project?: string;
+  owner?: "astra" | "tyler";
+  outputLocation?: string;
+  reviewers?: string[];
   createdBy?: "astra" | "tyler";
 }): Promise<Task> => {
   const now = new Date().toISOString();
@@ -282,9 +335,13 @@ export const createTask = async (payload: {
     id: crypto.randomUUID(),
     title: payload.title,
     description: payload.description,
-    status: "backlog",
+    project: payload.project || "general",
+    owner: payload.owner || actor,
+    status: "not-started",
     tags: payload.tags,
     notes: [],
+    outputLocation: payload.outputLocation,
+    reviewers: payload.reviewers,
     createdAt: now,
     updatedAt: now,
     createdBy: actor,
@@ -405,4 +462,44 @@ export const updateApprovalStatus = async (
 
   await writeApprovals(items);
   return item;
+};
+
+export const readActivityEvents = async (): Promise<ActivityEvent[]> => {
+  try {
+    const file = await fs.readFile(activityFilePath, "utf-8");
+    const parsed = JSON.parse(file) as ActivityPayload;
+    return parsed.events;
+  } catch {
+    return [];
+  }
+};
+
+export const readAllActivity = async (): Promise<ActivityEvent[]> => {
+  const [systemEvents, tasks] = await Promise.all([readActivityEvents(), readTasks()]);
+
+  const taskEvents: ActivityEvent[] = tasks.flatMap((task) =>
+    task.activity.map((act, idx) => ({
+      id: `${task.id}-act-${idx}`,
+      timestamp: act.timestamp,
+      action: act.action,
+      by: act.by,
+      type: "task" as const,
+      taskId: task.id,
+      taskTitle: task.title
+    }))
+  );
+
+  return [...systemEvents, ...taskEvents].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
+};
+
+export const readTeamMembers = async (): Promise<TeamMember[]> => {
+  try {
+    const file = await fs.readFile(teamFilePath, "utf-8");
+    const parsed = JSON.parse(file) as TeamPayload;
+    return parsed.members;
+  } catch {
+    return [];
+  }
 };

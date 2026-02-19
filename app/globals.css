@@ -5,6 +5,8 @@
 @tailwind utilities;
 
 :root {
+  --font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
   --background: 224 30% 7%;
   --foreground: 220 20% 96%;
   --card: 225 24% 10%;
@@ -27,10 +29,21 @@
 
 body {
   @apply bg-background text-foreground antialiased;
-  background-image: radial-gradient(circle at 8% 20%, rgba(94, 83, 255, 0.16), transparent 35%),
-    radial-gradient(circle at 92% 82%, rgba(61, 180, 255, 0.13), transparent 36%),
-    linear-gradient(180deg, rgba(14, 16, 28, 0.95) 0%, rgba(8, 10, 16, 1) 100%);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  background-image: radial-gradient(circle at 12% 20%, rgba(94, 83, 255, 0.2), transparent 40%),
+    radial-gradient(circle at 88% 10%, rgba(74, 222, 255, 0.18), transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(130, 114, 255, 0.16), transparent 45%),
+    linear-gradient(180deg, rgba(10, 12, 20, 0.98) 0%, rgba(6, 8, 14, 1) 100%);
   min-height: 100vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.02em;
 }
 
 @keyframes page-enter {
@@ -47,6 +60,106 @@ body {
 .page-transition {
   animation: page-enter 220ms ease-out;
 }
+
+/* Premium Card Interactions */
+.card-hover {
+  @apply transition-all duration-300 ease-out;
+}
+
+.card-hover:hover {
+  @apply -translate-y-0.5 border-primary/50 shadow-[0_8px_30px_rgba(99,102,241,0.12)];
+}
+
+/* Button Polish */
+.btn-hover {
+  @apply transition-all duration-200 ease-out;
+}
+
+.btn-hover:hover {
+  @apply -translate-y-px shadow-lg;
+}
+
+.btn-hover:active {
+  @apply translate-y-0;
+}
+
+/* Subtle Glow Effects */
+.glow-primary {
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.3);
+}
+
+.glow-accent {
+  box-shadow: 0 0 20px rgba(51, 153, 255, 0.3);
+}
+
+/* Focus States */
+*:focus-visible {
+  @apply outline-none ring-2 ring-primary/50 ring-offset-2 ring-offset-background;
+}
+
+/* Smooth Scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Selection Color */
+::selection {
+  @apply bg-primary/30 text-foreground;
+}
+
+/* Scrollbar Polish */
+::-webkit-scrollbar {
+  @apply w-2;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-muted/30;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-muted-foreground/30;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-muted-foreground/50;
+}
+
+/* Skeleton Loading Animation */
+@keyframes skeleton-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.skeleton {
+  animation: skeleton-pulse 2s ease-in-out infinite;
+}
+
+/* Fade In Stagger */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.4s ease-out forwards;
+}
+
+/* Stagger delays */
+.stagger-1 { animation-delay: 0.05s; }
+.stagger-2 { animation-delay: 0.1s; }
+.stagger-3 { animation-delay: 0.15s; }
+.stagger-4 { animation-delay: 0.2s; }
+.stagger-5 { animation-delay: 0.25s; }
 
 .brain-markdown {
   @apply space-y-4 text-muted-foreground;
