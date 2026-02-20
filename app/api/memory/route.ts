@@ -1,80 +1,72 @@
-import fs from "node:fs/promises";
+import { NextRequest, NextResponse } from "next/server";
+import fs from "node:fs";
 import path from "node:path";
-import { NextResponse } from "next/server";
-import type { MemoryFileEntry } from "@/lib/types";
+import { isDemoModeServer, sanitizeMemoryContent } from "@/lib/privacy";
 
-const MEMORY_DIR = "/Users/tylernw/.openclaw/workspace/memory";
-const ROOT_MEMORY_FILE = "/Users/tylernw/.openclaw/workspace/MEMORY.md";
+const MEMORY_DIR = path.join(process.cwd(), "..", "memory");
 
-const readMarkdownFiles = async (baseDir: string, nestedPath = ""): Promise<MemoryFileEntry[]> => {
-  const target = path.join(baseDir, nestedPath);
-  const entries = await fs.readdir(target, { withFileTypes: true });
-  const files: MemoryFileEntry[] = [];
-
-  for (const entry of entries) {
-    if (entry.name.startsWith(".")) {
-      continue;
-    }
-
-    const nextRelative = path.join(nestedPath, entry.name);
-    const absolutePath = path.join(baseDir, nextRelative);
-
-    if (entry.isDirectory()) {
-      const nestedFiles = await readMarkdownFiles(baseDir, nextRelative);
-      files.push(...nestedFiles);
-      continue;
-    }
-
-    if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".md")) {
-      continue;
-    }
-
-    const [content, stats] = await Promise.all([fs.readFile(absolutePath, "utf-8"), fs.stat(absolutePath)]);
-    files.push({
-      id: absolutePath,
-      name: entry.name,
-      relativePath: nextRelative,
-      absolutePath,
-      content,
-      modifiedAt: stats.mtime.toISOString()
-    });
-  }
-
-  return files;
-};
-
-const readRootMemoryFile = async (): Promise<MemoryFileEntry | null> => {
+export async function GET(request: NextRequest) {
   try {
-    const [content, stats] = await Promise.all([fs.readFile(ROOT_MEMORY_FILE, "utf-8"), fs.stat(ROOT_MEMORY_FILE)]);
-    return {
-      id: ROOT_MEMORY_FILE,
-      name: path.basename(ROOT_MEMORY_FILE),
-      relativePath: "MEMORY.md",
-      absolutePath: ROOT_MEMORY_FILE,
-      content,
-      modifiedAt: stats.mtime.toISOString()
-    };
-  } catch {
-    return null;
-  }
-};
+    const searchParams = request.nextUrl.searchParams;
+    const file = searchParams.get("file");
+    const query = searchParams.get("q")?.toLowerCase();
+    const demoMode = isDemoModeServer(request);
 
-export const GET = async (): Promise<NextResponse> => {
-  try {
-    const [directoryFiles, rootFile] = await Promise.all([readMarkdownFiles(MEMORY_DIR), readRootMemoryFile()]);
-    const allFiles = rootFile ? [rootFile, ...directoryFiles] : directoryFiles;
-    const deduped = Array.from(new Map(allFiles.map((file) => [file.id, file])).values()).sort((a, b) =>
-      a.relativePath.localeCompare(b.relativePath)
-    );
+    // If requesting a specific file
+    if (file) {
+      const filePath = path.join(MEMORY_DIR, file);
+      if (!fs.existsSync(filePath)) {
+        return NextResponse.json({ error: "File not found" }, { status: 404 });
+      }
+      let content = fs.readFileSync(filePath, "utf-8");
+      if (demoMode) {
+        content = sanitizeMemoryContent(content);
+      }
+      return NextResponse.json({ file, content });
+    }
 
-    return NextResponse.json({ files: deduped });
-  } catch (error) {
-    return NextResponse.json(
-      {
-        files: [],
-        error: error instanceof Error ? error.message : "Unable to read memory files."
-      },
-      { status: 500 }
-    );
+    // List all files
+    if (!fs.existsSync(MEMORY_DIR)) {
+      return NextResponse.json({ files: [] });
+    }
+
+    const files = fs.readdirSync(MEMORY_DIR)
+      .filter(f => f.endsWith(".md") || f.endsWith(".json"))
+      .map(f => {
+        const filePath = path.join(MEMORY_DIR, f);
+        const stats = fs.statSync(filePath);
+        return {
+          name: f,
+          size: stats.size,
+          modified: stats.mtime,
+          type: f.endsWith(".md") ? "markdown" : "json"
+        };
+      })
+      .sort((a, b) => b.modified.getTime() - a.modified.getTime());
+
+    // If search query provided
+    if (query && query.length >= 2) {
+      const results: Array<{ file: string; line: number; snippet: string }> = [];
+      for (const f of files.filter(f => f.type === "markdown")) {
+        const filePath = path.join(MEMORY_DIR, f.name);
+        const content = fs.readFileSync(filePath, "utf-8");
+        const lines = content.split("\n");
+        lines.forEach((line, idx) => {
+          if (line.toLowerCase().includes(query)) {
+            results.push({
+              file: f.name,
+              line: idx + 1,
+              snippet: line.trim().substring(0, 150)
+            });
+          }
+        });
+      }
+      return NextResponse.json({ files, searchResults: results.slice(0, 50) });
+    }
+
+    return NextResponse.json({ files });
+  } catch (err) {
+    console.error("Memory API error:", err);
+    return NextResponse.json({ error: "Failed to read memory" }, { status: 500 });
   }
-};
+}

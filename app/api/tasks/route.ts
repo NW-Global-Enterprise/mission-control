@@ -1,32 +1,39 @@
-import { NextResponse } from "next/server";
-import { getAllTasks, createTask, updateTask, deleteTask, getTaskById, addActivityEvent } from "@/lib/db";
-import crypto from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
+import { getConvexClient } from "@/lib/convex-server";
+import { api } from "@/convex/_generated/api";
+import { isDemoModeServer, sanitizeTask } from "@/lib/privacy";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const tasks = getAllTasks();
-    // Convert DB format to frontend format
-    const formatted = tasks.map(t => ({
-      id: t.id,
-      title: t.title,
-      description: t.description,
-      project: t.project,
-      owner: t.owner,
-      status: t.status,
-      priority: t.priority,
-      tags: t.tags,
-      notes: t.notes,
-      outputLocation: t.output_location,
-      reviewers: t.reviewers,
-      completionCriteria: t.completion_criteria,
-      completionEvidence: t.completion_evidence,
-      reviewInstructions: t.review_instructions,
-      dueDate: t.due_date,
-      createdAt: t.created_at,
-      updatedAt: t.updated_at,
-      createdBy: t.created_by,
-      activity: t.activity,
-    }));
+    const client = getConvexClient();
+    const tasks = await client.query(api.tasks.list);
+    const demoMode = isDemoModeServer(request);
+    
+    const formatted = tasks.map((t) => {
+      const task = {
+        id: t.taskId,
+        title: t.title,
+        description: t.description,
+        project: t.project,
+        owner: t.owner,
+        status: t.status,
+        priority: t.priority,
+        tags: t.tags,
+        notes: t.notes,
+        outputLocation: t.outputLocation,
+        reviewers: t.reviewers,
+        completionCriteria: t.completionCriteria,
+        completionEvidence: t.completionEvidence,
+        reviewInstructions: t.reviewInstructions,
+        dueDate: t.dueDate,
+        createdAt: t.createdAt,
+        updatedAt: t.updatedAt,
+        createdBy: t.createdBy,
+        activity: t.activity,
+      };
+      return demoMode ? sanitizeTask(task) : task;
+    });
+    
     return NextResponse.json({ tasks: formatted });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
@@ -35,19 +42,19 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const client = getConvexClient();
     const body = await request.json();
-    const now = new Date().toISOString();
-    
+
     // Generate task ID
-    const allTasks = getAllTasks();
+    const allTasks = await client.query(api.tasks.list);
     const maxNum = allTasks.reduce((max, t) => {
-      const match = t.id.match(/^t-(\d+)$/);
+      const match = t.taskId.match(/^t-(\d+)$/);
       return match ? Math.max(max, parseInt(match[1])) : max;
     }, 0);
     const newId = `t-${maxNum + 1}`;
 
-    const task = createTask({
-      id: newId,
+    await client.mutation(api.tasks.create, {
+      taskId: newId,
       title: body.title || "Untitled Task",
       description: body.description || "",
       project: body.project || "",
@@ -55,30 +62,25 @@ export async function POST(request: Request) {
       status: body.status || "not-started",
       priority: body.priority || "medium",
       tags: body.tags || [],
-      notes: [],
-      output_location: body.outputLocation || null,
+      outputLocation: body.outputLocation,
       reviewers: body.reviewers || [],
-      completion_criteria: body.completionCriteria || null,
-      completion_evidence: null,
-      review_instructions: null,
-      due_date: body.dueDate || null,
-      created_at: now,
-      updated_at: now,
-      created_by: body.createdBy || "tyler",
+      completionCriteria: body.completionCriteria,
+      dueDate: body.dueDate,
+      createdBy: body.createdBy || "tyler",
     });
 
     // Log activity
-    addActivityEvent({
-      id: crypto.randomUUID(),
-      timestamp: now,
-      action: `Created task: ${task.title}`,
-      by_agent: task.created_by,
+    await client.mutation(api.activity.add, {
+      eventId: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      action: `Created task: ${body.title || "Untitled Task"}`,
+      byAgent: body.createdBy || "tyler",
       type: "task",
-      task_id: task.id,
-      task_title: task.title,
+      taskId: newId,
+      taskTitle: body.title || "Untitled Task",
     });
 
-    return NextResponse.json({ task }, { status: 201 });
+    return NextResponse.json({ task: { id: newId, ...body } }, { status: 201 });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
@@ -86,73 +88,81 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    const client = getConvexClient();
     const body = await request.json();
     const { id, ...updates } = body;
     if (!id) return NextResponse.json({ error: "Missing task id" }, { status: 400 });
 
-    const existing = getTaskById(id);
+    const existing = await client.query(api.tasks.getById, { taskId: id });
     if (!existing) return NextResponse.json({ error: "Task not found" }, { status: 404 });
 
-    // Map camelCase to snake_case
-    const dbUpdates: Record<string, unknown> = {};
-    if (updates.title !== undefined) dbUpdates.title = updates.title;
-    if (updates.description !== undefined) dbUpdates.description = updates.description;
-    if (updates.project !== undefined) dbUpdates.project = updates.project;
-    if (updates.owner !== undefined) dbUpdates.owner = updates.owner;
-    if (updates.status !== undefined) dbUpdates.status = updates.status;
-    if (updates.priority !== undefined) dbUpdates.priority = updates.priority;
-    if (updates.tags !== undefined) dbUpdates.tags = updates.tags;
-    if (updates.notes !== undefined) dbUpdates.notes = updates.notes;
-    if (updates.outputLocation !== undefined) dbUpdates.output_location = updates.outputLocation;
-    if (updates.reviewers !== undefined) dbUpdates.reviewers = updates.reviewers;
-    if (updates.completionCriteria !== undefined) dbUpdates.completion_criteria = updates.completionCriteria;
-    if (updates.completionEvidence !== undefined) dbUpdates.completion_evidence = updates.completionEvidence;
-    if (updates.reviewInstructions !== undefined) dbUpdates.review_instructions = updates.reviewInstructions;
-    if (updates.dueDate !== undefined) dbUpdates.due_date = updates.dueDate;
+    const patch: Record<string, unknown> = { taskId: id };
+    if (updates.title !== undefined) patch.title = updates.title;
+    if (updates.description !== undefined) patch.description = updates.description;
+    if (updates.project !== undefined) patch.project = updates.project;
+    if (updates.owner !== undefined) patch.owner = updates.owner;
+    if (updates.status !== undefined) patch.status = updates.status;
+    if (updates.priority !== undefined) patch.priority = updates.priority;
+    if (updates.tags !== undefined) patch.tags = updates.tags;
+    if (updates.outputLocation !== undefined) patch.outputLocation = updates.outputLocation;
+    if (updates.reviewers !== undefined) patch.reviewers = updates.reviewers;
+    if (updates.completionCriteria !== undefined) patch.completionCriteria = updates.completionCriteria;
+    if (updates.completionEvidence !== undefined) patch.completionEvidence = updates.completionEvidence;
+    if (updates.reviewInstructions !== undefined) patch.reviewInstructions = updates.reviewInstructions;
+    if (updates.dueDate !== undefined) patch.dueDate = updates.dueDate;
 
-    // Add activity entry for status changes
+    // Handle status change activity
     if (updates.status && updates.status !== existing.status) {
-      const activity = [...existing.activity, {
-        timestamp: new Date().toISOString(),
-        action: `Status changed: ${existing.status} → ${updates.status}`,
-        by: updates.by || "system"
-      }];
-      dbUpdates.activity = activity;
+      const activity = [
+        ...existing.activity,
+        {
+          timestamp: new Date().toISOString(),
+          action: `Status changed: ${existing.status} → ${updates.status}`,
+          by: updates.by || "system",
+        },
+      ];
+      patch.activity = activity;
 
-      addActivityEvent({
-        id: crypto.randomUUID(),
+      await client.mutation(api.activity.add, {
+        eventId: crypto.randomUUID(),
         timestamp: new Date().toISOString(),
         action: `Task ${existing.title}: ${existing.status} → ${updates.status}`,
-        by_agent: updates.by || "system",
+        byAgent: updates.by || "system",
         type: "task",
-        task_id: id,
-        task_title: existing.title,
+        taskId: id,
+        taskTitle: existing.title,
       });
     }
 
-    // Add note
+    // Handle add note
     if (updates.addNote) {
-      const notes = [...existing.notes, {
-        id: crypto.randomUUID(),
-        body: updates.addNote.body,
-        by: updates.addNote.by || "tyler",
-        timestamp: new Date().toISOString(),
-      }];
-      dbUpdates.notes = notes;
+      const notes = [
+        ...existing.notes,
+        {
+          id: crypto.randomUUID(),
+          body: updates.addNote.body,
+          by: updates.addNote.by || "tyler",
+          timestamp: new Date().toISOString(),
+        },
+      ];
+      patch.notes = notes;
     }
 
-    // Add activity entry
+    // Handle add activity
     if (updates.addActivity) {
-      const activity = [...existing.activity, {
-        timestamp: new Date().toISOString(),
-        action: updates.addActivity.action,
-        by: updates.addActivity.by || "astra",
-      }];
-      dbUpdates.activity = activity;
+      const activity = [
+        ...existing.activity,
+        {
+          timestamp: new Date().toISOString(),
+          action: updates.addActivity.action,
+          by: updates.addActivity.by || "astra",
+        },
+      ];
+      patch.activity = activity;
     }
 
-    const updated = updateTask(id, dbUpdates as Partial<import("@/lib/db").DbTask>);
-    return NextResponse.json({ task: updated });
+    await client.mutation(api.tasks.update, patch as { taskId: string; [key: string]: unknown });
+    return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });
   }
@@ -160,13 +170,12 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const client = getConvexClient();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "Missing task id" }, { status: 400 });
-    
-    const deleted = deleteTask(id);
-    if (!deleted) return NextResponse.json({ error: "Task not found" }, { status: 404 });
-    
+
+    await client.mutation(api.tasks.remove, { taskId: id });
     return NextResponse.json({ ok: true });
   } catch (err) {
     return NextResponse.json({ error: String(err) }, { status: 500 });

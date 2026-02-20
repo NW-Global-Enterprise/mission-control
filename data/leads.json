@@ -1,0 +1,29 @@
+{
+  "leads": [
+    {
+      "id": "l-001",
+      "name": "Example Lead",
+      "email": "example@example.com",
+      "source": "reddit-slavelabour",
+      "service": "landing-page",
+      "status": "new",
+      "budget": "$300-600",
+      "notes": "Initial inquiry about landing page for local business",
+      "createdAt": "2026-02-19T07:30:00.000Z",
+      "updatedAt": "2026-02-19T07:30:00.000Z",
+      "contactedAt": null,
+      "closedAt": null,
+      "closedValue": null
+    }
+  ],
+  "stats": {
+    "total": 1,
+    "new": 1,
+    "contacted": 0,
+    "qualified": 0,
+    "closed": 0,
+    "lost": 0,
+    "conversionRate": 0,
+    "totalValue": 0
+  }
+}

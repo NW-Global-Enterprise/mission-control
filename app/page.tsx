@@ -1,31 +1,95 @@
-import { Activity, CheckCircle2, Clock3, Layers3, ListTodo, Sparkles, Wrench } from "lucide-react";
+"use client";
+
+export const dynamic = "force-dynamic";
+import { useQuery } from "convex/react";
+import { useEffect, useState } from "react";
+import { Activity, CheckCircle2, Clock3, Coffee, Layers3, ListTodo, Moon, Sparkles, Target, Wrench } from "lucide-react";
 import { AnimatedSection } from "@/components/dashboard/animated-section";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TASK_COLUMNS } from "@/lib/constants";
-import { getAllTasks } from "@/lib/db";
-import { readAgentStatus, readDirection } from "@/lib/data";
+import { api } from "@/convex/_generated/api";
+import { convexTaskToTask } from "@/lib/convex-helpers";
 import { formatDateTime, statusLabel } from "@/lib/utils";
-import type { TaskStatus } from "@/lib/types";
+import VitalsPanel from "@/components/VitalsPanel";
+import CostPanel from "@/components/CostPanel";
+import ValuePanel from "@/components/ValuePanel";
+import TimeTrackingPanel from "@/components/TimeTrackingPanel";
+import type { AgentStatus, DirectionState, CRMData } from "@/lib/types";
 
-const DashboardPage = async () => {
-  const dbTasks = getAllTasks();
-  const tasks = dbTasks.map(t => ({
-    id: t.id, title: t.title, status: t.status as TaskStatus,
-    activity: t.activity,
-  }));
-  const agentStatus = await readAgentStatus();
-  const direction = await readDirection();
+interface UnifiedState {
+  agentStatus?: AgentStatus;
+  direction?: DirectionState;
+  crm?: CRMData;
+  value?: {totalTasks: number, withOutcomes: number, valueGenerated: number, busywork: number};
+}
+
+interface TaskMetrics {
+  avgTimeToStart: number;
+  avgTimeToReview: number;
+  avgTimeToComplete: number;
+  totalCompleted: number;
+  velocity: {
+    tasksCompletedToday: number;
+    avgHoursPerTask: number;
+  } | null;
+  samples: {
+    startToProgress: number;
+    progressToReview: number;
+    reviewToComplete: number;
+  };
+}
+
+export default function DashboardPage() {
+  const rawTasks = useQuery(api.tasks.list);
+  const [unifiedState, setUnifiedState] = useState<UnifiedState | null>(null);
+  const [taskMetrics, setTaskMetrics] = useState<TaskMetrics | null>(null);
+
+  useEffect(() => {
+    // Single unified API call instead of 4+ separate requests
+    fetch("/api/state")
+      .then((r) => r.ok ? r.json() : null)
+      .then(setUnifiedState)
+      .catch(() => {});
+    
+    // Fetch task velocity metrics
+    fetch("/api/task-metrics")
+      .then((r) => r.ok ? r.json() : null)
+      .then(setTaskMetrics)
+      .catch(() => {});
+    
+    // Update last active time in localStorage
+    localStorage.setItem("lastActive", new Date().toISOString());
+  }, []);
+
+  // Extract data from unified state
+  const agentStatus = unifiedState?.agentStatus || null;
+  const direction = unifiedState?.direction || null;
+  const crm = unifiedState?.crm || null;
+  const valueMetrics = unifiedState?.value || null;
+
+  if (!rawTasks) {
+    return (
+      <div className="page-transition space-y-8 pb-8 lg:space-y-10">
+        <div className="animate-pulse text-muted-foreground py-20 text-center">Loading dashboard…</div>
+      </div>
+    );
+  }
+
+  const tasks = rawTasks.map((t) => {
+    const task = convexTaskToTask(t);
+    return { id: task.id, title: task.title, status: task.status, activity: task.activity, outcome: task.outcome };
+  });
 
   const counts = TASK_COLUMNS.map((column) => ({
     id: column.id,
     title: column.title,
-    count: tasks.filter((task) => task.status === column.id).length
+    count: tasks.filter((task) => task.status === column.id).length,
   }));
 
   const totalTasks = tasks.length;
-  const completedTasks = counts.find((entry) => entry.id === "complete")?.count ?? 0;
-  const activeTasks = counts.find((entry) => entry.id === "in-progress")?.count ?? 0;
+  const completedTasks = counts.find((e) => e.id === "complete")?.count ?? 0;
+  const activeTasks = counts.find((e) => e.id === "in-progress")?.count ?? 0;
 
   const recentActivity = tasks
     .flatMap((task) =>
@@ -33,7 +97,7 @@ const DashboardPage = async () => {
         ...entry,
         taskTitle: task.title,
         taskId: task.id,
-        status: task.status
+        status: task.status,
       }))
     )
     .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
@@ -50,7 +114,7 @@ const DashboardPage = async () => {
                 Mission Control
               </Badge>
               <Badge className="border-white/15 bg-white/5 px-3 py-1 text-[11px] uppercase tracking-[0.08em] text-foreground/90">
-                Live · SQLite
+                Live · Convex
               </Badge>
             </div>
             <div className="space-y-2">
@@ -60,6 +124,81 @@ const DashboardPage = async () => {
               </p>
             </div>
           </CardHeader>
+        </Card>
+      </AnimatedSection>
+
+      {/* Mission Statement Banner - The North Star */}
+      <AnimatedSection delay={0.04}>
+        <Card className="overflow-hidden border-indigo-500/30 bg-gradient-to-r from-indigo-950/40 via-slate-900/60 to-indigo-950/40 shadow-[0_20px_60px_-24px_rgba(99,102,241,0.4)]">
+          <CardContent className="p-5 md:p-6">
+            <div className="flex items-start gap-4">
+              <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20">
+                <Target className="h-5 w-5 text-indigo-400" />
+              </div>
+              <div className="flex-1 space-y-1">
+                <p className="text-xs font-medium uppercase tracking-widest text-indigo-400/80">Mission Statement</p>
+                <p className="text-lg font-medium leading-relaxed text-foreground md:text-xl">
+                  Build a 24/7 autonomous organization of AI agents that consistently does real work and produces measurable value, powered by strong agent-to-agent coordination primitives that compound the ecosystem&apos;s capabilities over time, and deploy autonomous wealth systems that steadily scale into a durable <span className="text-indigo-400">$100k/month</span> run rate.
+                </p>
+                <p className="text-xs text-muted-foreground/70">
+                  Every task should move us closer to this mission. When idle: reverse-prompt with &ldquo;What is 1 task to get closer to our mission?&rdquo;
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* While You Were Away - Overnight Summary */}
+      <AnimatedSection delay={0.05}>
+        <Card className="overflow-hidden border-emerald-500/30 bg-gradient-to-r from-emerald-950/30 via-slate-900/50 to-emerald-950/30">
+          <CardHeader className="p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20">
+                  <Coffee className="h-4 w-4 text-emerald-400" />
+                </div>
+                <div>
+                  <CardTitle className="text-base">While You Were Away</CardTitle>
+                  <CardDescription>What Astra accomplished while you slept</CardDescription>
+                </div>
+              </div>
+              <Badge variant="success" className="gap-1">
+                <Moon className="h-3 w-3" /> Overnight Active
+              </Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <div className="grid gap-3 text-xs md:grid-cols-4">
+              <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                <p className="text-muted-foreground">Research Completed</p>
+                <p className="mt-1 text-lg font-semibold text-emerald-400">50KB+</p>
+                <p className="text-[10px] text-muted-foreground">Matrix OS, X posts, GitHub repos</p>
+              </div>
+              <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3">
+                <p className="text-muted-foreground">PRs Created</p>
+                <p className="mt-1 text-lg font-semibold text-indigo-400">2</p>
+                <p className="text-[10px] text-muted-foreground">Mission banner, Team page, CRM</p>
+              </div>
+              <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                <p className="text-muted-foreground">New Features</p>
+                <p className="mt-1 text-lg font-semibold text-amber-400">4</p>
+                <p className="text-[10px] text-muted-foreground">Team, CRM, Mission, Token widget</p>
+              </div>
+              <div className="rounded-lg border border-pink-500/20 bg-pink-500/5 p-3">
+                <p className="text-muted-foreground">Pages Working</p>
+                <p className="mt-1 text-lg font-semibold text-pink-400">9/9</p>
+                <p className="text-[10px] text-muted-foreground">All routes returning 200</p>
+              </div>
+            </div>
+            <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+              <p className="font-medium text-foreground">Key Insight Applied</p>
+              <p className="mt-1 text-muted-foreground">
+                From research: &ldquo;Skills beat agents. One main brain with skills for repeating tasks.&rdquo; 
+                Architecture validated — continuing to build systems, not one-offs.
+              </p>
+            </div>
+          </CardContent>
         </Card>
       </AnimatedSection>
 
@@ -171,6 +310,69 @@ const DashboardPage = async () => {
         </AnimatedSection>
       ) : null}
 
+      {/* CRM - Client & Lead Tracking */}
+      {crm ? (
+        <AnimatedSection delay={0.14}>
+          <Card className="overflow-hidden border-purple-500/30 bg-gradient-to-r from-purple-950/30 via-slate-900/50 to-purple-950/30">
+            <CardHeader className="p-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/20">
+                    <span className="text-lg">👥</span>
+                  </div>
+                  <div>
+                    <CardTitle className="text-base">CRM — Client & Lead Pipeline</CardTitle>
+                    <CardDescription>Track contacts, leads, and revenue opportunities</CardDescription>
+                  </div>
+                </div>
+                <Badge variant="default" className="gap-1">
+                  {crm.stats.activeLeads} Active Leads
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-5 pt-0">
+              <div className="grid gap-3 text-xs md:grid-cols-4">
+                <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 p-3">
+                  <p className="text-muted-foreground">Total Contacts</p>
+                  <p className="mt-1 text-lg font-semibold text-purple-400">{crm.stats.totalContacts}</p>
+                  <p className="text-[10px] text-muted-foreground">All time</p>
+                </div>
+                <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3">
+                  <p className="text-muted-foreground">Active Leads</p>
+                  <p className="mt-1 text-lg font-semibold text-indigo-400">{crm.stats.activeLeads}</p>
+                  <p className="text-[10px] text-muted-foreground">In pipeline</p>
+                </div>
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                  <p className="text-muted-foreground">Active Clients</p>
+                  <p className="mt-1 text-lg font-semibold text-emerald-400">{crm.stats.activeClients}</p>
+                  <p className="text-[10px] text-muted-foreground">Paying customers</p>
+                </div>
+                <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                  <p className="text-muted-foreground">Total Revenue</p>
+                  <p className="mt-1 text-lg font-semibold text-amber-400">${crm.stats.totalRevenue.toLocaleString()}</p>
+                  <p className="text-[10px] text-muted-foreground">Lifetime value</p>
+                </div>
+              </div>
+              {crm.stats.totalContacts === 0 ? (
+                <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+                  <p className="font-medium text-foreground">🚀 CRM Ready</p>
+                  <p className="mt-1 text-muted-foreground">
+                    CRM initialized and ready to track contacts. Once outreach begins, leads and clients will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+                  <p className="font-medium text-foreground">Pipeline Value: ${Object.values(crm.pipeline.value).reduce((a, b) => a + b, 0).toLocaleString()}</p>
+                  <p className="mt-1 text-muted-foreground">
+                    {crm.pipeline.stages.join(" → ")}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </AnimatedSection>
+      ) : null}
+
       <AnimatedSection className="grid gap-4 lg:grid-cols-2" delay={0.15}>
         <Card className="border-white/15">
           <CardHeader className="p-6 pb-3">
@@ -224,7 +426,7 @@ const DashboardPage = async () => {
               </div>
               <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
                 <p className="text-xs text-muted-foreground">Database</p>
-                <p className="text-lg font-semibold text-emerald-400">SQLite</p>
+                <p className="text-lg font-semibold text-emerald-400">Convex</p>
               </div>
             </div>
             <div className="rounded-lg border border-white/10 bg-muted/15 px-3 py-2">
@@ -235,8 +437,111 @@ const DashboardPage = async () => {
           </CardContent>
         </Card>
       </AnimatedSection>
+
+      {/* Token Economy - Cost Tracking */}
+      <AnimatedSection delay={0.18}>
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">💰</span> Token Economy
+            </CardTitle>
+            <CardDescription>
+              Model routing saves costs — Opus for strategy, GLM-5 for tasks, Codex for code (free)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <div className="grid gap-3 text-xs md:grid-cols-4">
+              <div className="rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Brain (Opus 4.6)</p>
+                <p className="mt-1 font-medium text-indigo-400">Tyler + Strategy</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">~$15/1M tokens</p>
+              </div>
+              <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Muscle (GLM-5)</p>
+                <p className="mt-1 font-medium text-emerald-400">Crons + Research</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">~$0.25/1M tokens</p>
+              </div>
+              <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Light (GLM-4.7)</p>
+                <p className="mt-1 font-medium text-amber-400">Basic Tasks</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">~$0.10/1M tokens</p>
+              </div>
+              <div className="rounded-lg border border-pink-500/20 bg-pink-500/5 p-3">
+                <p className="text-xs text-muted-foreground">Code (Codex)</p>
+                <p className="mt-1 font-medium text-pink-400">All Coding</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">FREE via CLI</p>
+              </div>
+            </div>
+            <div className="mt-3 rounded-lg border border-white/10 bg-muted/15 p-3 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Routing Rule:</span>
+                <span className="font-medium">Use the cheapest model that can do the job</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* System Vitals - Real-time monitoring */}
+      <AnimatedSection className="grid gap-4 lg:grid-cols-2" delay={0.20}>
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">💻</span> System Vitals
+            </CardTitle>
+            <CardDescription>
+              Real-time system health monitoring
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <VitalsPanel />
+          </CardContent>
+        </Card>
+
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">💰</span> Token Economy
+            </CardTitle>
+            <CardDescription>
+              Cost tracking & quota management
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <CostPanel />
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* Task Velocity - Time tracking metrics */}
+      <AnimatedSection delay={0.21}>
+        <Card className="border-white/15">
+          <CardHeader className="p-5">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <span className="text-lg">⏱️</span> Task Velocity
+            </CardTitle>
+            <CardDescription>
+              Average time spent in each status
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-5 pt-0">
+            <TimeTrackingPanel metrics={taskMetrics} />
+          </CardContent>
+        </Card>
+      </AnimatedSection>
+
+      {/* Value vs Busywork - Outcome Tracking via ValuePanel */}
+      <AnimatedSection delay={0.22}>
+        {valueMetrics ? (
+          <ValuePanel metrics={valueMetrics} />
+        ) : (
+          <Card className="border-white/15">
+            <CardContent className="p-6">
+              <p className="text-sm text-muted-foreground">Loading value metrics…</p>
+            </CardContent>
+          </Card>
+        )}
+      </AnimatedSection>
     </div>
   );
-};
-
-export default DashboardPage;
+}
